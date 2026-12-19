@@ -30,6 +30,7 @@ local CHANGELOG = {
     ["6.7.0"] = "v6.7.0: Added 100 upgrades (#951-#1050) across CombatIntelPlus, SessionAnalytics, MacroAndPrepSuite, SocialAndWorldSuite & UXPolishAndDevSuite! Type /vrkmage changelog or /vrkmage v67.",
     ["6.8.0"] = "v6.8.0: Added 60 Arcane Mage upgrades (#1051-#1110) across ArcaneMasteryPlus, ArcaneEconomyAndSpells & ArcaneUtilityAndUI! Type /vrkmage arcane or /vrkmage arcanecheck.",
     ["6.9.0"] = "v6.9.0: Added 60 Fire Mage upgrades (#1111-#1170) across FireMasteryPlus, FireAoEAndEconomy & FireUtilityAndUI! Type /vrkmage fire or /vrkmage firecheck.",
+    ["7.0.0"] = "v7.0.0: Added 60 Frost Mage upgrades (#1171-#1230) — Full 3-Spec Trilogy COMPLETE! Type /vrkmage frost, /vrkmage frostcheck or /vrkmage trilogy.",
 }
 
 -- #568 Safe Error Boundary with rate limit & #615 ring-buffer (last 10 errors)

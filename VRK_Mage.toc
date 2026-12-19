@@ -1,8 +1,8 @@
 ## Interface: 16001, 16002, 16003, 16100
 ## Title: |cff69ccf0VRK|r |cffff80ffMage|r
-## Notes: Complete WoW Forever 3-Spec Mage Suite v6.9 (#1-#1170): FireMasteryPlus, FireAoEAndEconomy, FireUtilityAndUI, ArcaneMasteryPlus, ArcaneEconomyAndSpells, ArcaneUtilityAndUI & v6.7 Suites.
+## Notes: Complete WoW Forever 3-Spec Mage Suite v7.0 (#1-#1230): Full Arcane + Fire + Frost Mastery Trilogy, CombatIntelPlus, SessionAnalytics, MacroAndPrepSuite, SocialAndWorldSuite & UXPolishAndDevSuite.
 ## Author: VRK
-## Version: 6.9.0
+## Version: 7.0.0
 ## SavedVariables: VRKMageDB
 
 Utils.lua
@@ -41,6 +41,9 @@ ArcaneUtilityAndUI.lua
 FireMasteryPlus.lua
 FireAoEAndEconomy.lua
 FireUtilityAndUI.lua
+FrostMasteryPlus.lua
+FrostAoEAndEconomy.lua
+FrostUtilityAndUI.lua
 ExtrasUI.lua
 Alerts.lua
 PortalBar.lua

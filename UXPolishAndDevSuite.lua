@@ -58,6 +58,8 @@ local KNOWN_COMMANDS = {
     "arcane", "arcanecheck", "arcanetrainer", "arcaneopener", "arcanebias",
     -- v6.9.0 Fire commands
     "fire", "firecheck", "firetrainer", "fireopener", "firebias", "scorchlead", "firepvp",
+    -- v7.0.0 Frost commands
+    "frost", "frostcheck", "frosttrainer", "frostopener", "frostbias", "wclead", "frostpvp", "trilogy",
 }
 
 local CMD_GROUPS = {
@@ -75,6 +77,8 @@ local CMD_GROUPS = {
     "arcane | arcanecheck | arcaneopener | arcanetrainer | arcanebias <0-100>",
     "=== Fire Mastery (v6.9 #1111-#1170) ===",
     "fire | firecheck | fireopener | firetrainer | firebias <0-100> | scorchlead [name] | firepvp",
+    "=== Frost Mastery (v7.0 #1171-#1230) ===",
+    "frost | frostcheck | frostopener | frosttrainer | frostbias <0-100> | wclead [name] | frostpvp | trilogy",
     "=== Profiles, UX & Dev ===",
     "profile <save|load|del|list> | pdiff [name] | preset | res | clean | mute [m] | quiet",
     "resetframe <key> | auditpos | binds | changelog | cmds | modules | secretprobe | events",
@@ -100,6 +104,7 @@ local EXPECTED_MODULES = {
     "SocialAndWorldSuite", "UXPolishAndDevSuite",
     "ArcaneMasteryPlus", "ArcaneEconomyAndSpells", "ArcaneUtilityAndUI",
     "FireMasteryPlus", "FireAoEAndEconomy", "FireUtilityAndUI",
+    "FrostMasteryPlus", "FrostAoEAndEconomy", "FrostUtilityAndUI",
 }
 
 -- #1034 Colorblind & High-Contrast Palette Helper
@@ -531,8 +536,8 @@ end
 -- #1049 First-Run / Upgrade Banner
 function UP:Init()
     bootTime = GetTime()
-    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "6.9.0" then
-        VRKMageDB.lastBannerVer = "6.9.0"
-        NS.Print("|cffff7a29Upgraded to VRK_Mage v6.9.0 (#1-#1170)!|r Type |cff69ccf0/vrkmage fire|r or |cff69ccf0/vrkmage firecheck|r.")
+    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "7.0.0" then
+        VRKMageDB.lastBannerVer = "7.0.0"
+        NS.Print("|cffc084ffUpgraded to VRK_Mage v7.0.0 (#1-#1230 — Full 3-Spec Trilogy)!|r Type |cff69ccf0/vrkmage frost|r or |cff69ccf0/vrkmage trilogy|r.")
     end
 end

@@ -250,7 +250,7 @@ end
 function CEP:OpenToolsLauncher()
     if not self.toolsFrame then
         local f = CreateFrame("Frame", "VRKMageToolsLauncher", UIParent, "BackdropTemplate")
-        f:SetSize(410, 362); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        f:SetSize(410, 396); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
         f:SetBackdropColor(0.05, 0.05, 0.11, 0.96); f:SetBackdropBorderColor(0.45, 0.78, 1.0, 0.95)
@@ -269,6 +269,7 @@ function CEP:OpenToolsLauncher()
             { "Intel", "intel" }, { "Stats", "stats" }, { "Prep", "prep" }, { "Cmds", "cmds" },
             { "Arcane", "arcane" }, { "Opener", "arcaneopener" }, { "Trainer", "arcanetrainer" }, { "ArcChk", "arcanecheck" },
             { "Fire", "fire" }, { "FOpener", "fireopener" }, { "FTrain", "firetrainer" }, { "FireChk", "firecheck" },
+            { "Frost", "frost" }, { "FrOpen", "frostopener" }, { "FrChk", "frostcheck" }, { "Trilogy", "trilogy" },
         }
         for i = 1, #cmds do
             local col = (i - 1) % 4

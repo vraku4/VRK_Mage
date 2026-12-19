@@ -183,7 +183,7 @@ function Options:Init()
         local sf = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 4, -6); sf:SetPoint("BOTTOMRIGHT", -24, 6)
         local content = CreateFrame("Frame", nil, sf)
-        content:SetSize(465, 860)
+        content:SetSize(465, 1000)
         sf:SetScrollChild(content)
 
         page:Hide()
@@ -407,6 +407,10 @@ function Options:Init()
         { "Fire Mode Pill (v6.9)",  "BOSS/AOE/PYRO/SAVE clickable pill",         "showFireModePill", ApplyAll },
         { "Split Scorch/Pyro Bar",  "Minimal side-by-side Scorch/Pyro bar",      "showSplitFire", ApplyAll },
         { "Fire Tips & Warnings",   "Hardcast-Pyro / Hot-Hand / Scorch save",    "alertFireTips" },
+        { "WC 5/5 Bar (v7.0)",      "Winter's Chill & Root timer bar",           "showWCBar", ApplyAll },
+        { "Frost Mode Pill (v7.0)", "ST/FARM/PVP/SAVE clickable pill",           "showFrostModePill", ApplyAll },
+        { "Split WC/FoF Dual Bar",  "Minimal side-by-side WC/FoF bar",           "showSplitFrost", ApplyAll },
+        { "Frost Tips & Warnings",  "Unshattered Lance / Ice Barrier alerts",    "alertFrostTips" },
     }, -10, self.allCheckboxes)
 
     local bTheme = CreateCycleButton(c7, 140,
@@ -495,6 +499,16 @@ function Options:Init()
 
     local sFBias = CreateCleanSlider(c7, "Fire DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "fireBurstBias")
     sFBias:SetPoint("TOPLEFT", bFir, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFBias
+
+    local bFr = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFr:SetSize(140, 24); bFr:SetPoint("TOPLEFT", sFBias, "BOTTOMLEFT", 0, -10); bFr:SetText("Frost Dashboard")
+    bFr:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OpenDashboard() end end)
+    local bFrO = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFrO:SetSize(140, 24); bFrO:SetPoint("LEFT", bFr, "RIGHT", 10, 0); bFrO:SetText("Frost Opener")
+    bFrO:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:PrintOpenerScript() end end)
+    local bTri = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bTri:SetSize(140, 24); bTri:SetPoint("LEFT", bFrO, "RIGHT", 10, 0); bTri:SetText("Trilogy Check")
+    bTri:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:RunTrilogyCheck() end end)
+
+    local sFrBias = CreateCleanSlider(c7, "Frost DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "frostBurstBias")
+    sFrBias:SetPoint("TOPLEFT", bFr, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFrBias
 
     -- Always-Visible Footer
     local btnTest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); btnTest:SetSize(156, 24); btnTest:SetPoint("BOTTOMLEFT", 16, 14); btnTest:SetText("Test Flash & Rotation")

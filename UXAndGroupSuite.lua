@@ -119,6 +119,7 @@ local CLEAN_FRAMES = {
     "VRKMageArcaneModePill", "VRKMageAMVolleyBar", "VRKMageGemReminder", "VRKMageNetMPSBar",
     "VRKMageArcaneRing", "VRKMageSplitABMB",
     "VRKMageScorchBar", "VRKMageFireModePill", "VRKMageFlamestrikeBar", "VRKMageSplitFire",
+    "VRKMageWCBar", "VRKMageFrostModePill", "VRKMageBlizzBar", "VRKMageSplitFrost",
 }
 
 function UX:ToggleCleanMode()
