@@ -27,6 +27,7 @@ local CHANGELOG = {
     ["6.4.0"] = "v6.4.0: ScrollAndDiag Wave 1 (#601-#620, #699-#700): Scroll Codex, Sheep-backfire & Library Study 1h timer, Comprehension Tier bar, Bag scroll highlights, Taint detector, /vrkmage auras/errors/diag/testalert, Buff TTL & Restricted badge.",
     ["6.5.0"] = "v6.5.0: Added LevelingSuite, CombatTelemetry (timeline + grade + simrot), GearAndEcoSuite (altLedger, cloth/portal profit, vrkcheck) & UXAndGroupSuite (presets, res, clean, snooze, wizard, gc, version) (#701-#950).",
     ["6.6.0"] = "v6.6.0: Added GroupPulseAndPvP (Group Pulse strip, AI expiry sort, Poly DR, Escape Kit, Mage friends, Raid Mark) & ConfigAndEnginePlus (Quick Tools Launcher, Bench, Compact, FixPos, Cmp, GearSum, DiagBundle, Daily Backups).",
+    ["6.7.0"] = "v6.7.0: Added 100 upgrades (#951-#1050) across CombatIntelPlus, SessionAnalytics, MacroAndPrepSuite, SocialAndWorldSuite & UXPolishAndDevSuite! Type /vrkmage changelog or /vrkmage v67.",
 }
 
 -- #568 Safe Error Boundary with rate limit & #615 ring-buffer (last 10 errors)

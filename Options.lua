@@ -183,7 +183,7 @@ function Options:Init()
         local sf = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 4, -6); sf:SetPoint("BOTTOMRIGHT", -24, 6)
         local content = CreateFrame("Frame", nil, sf)
-        content:SetSize(465, 440)
+        content:SetSize(465, 580)
         sf:SetScrollChild(content)
 
         page:Hide()
@@ -390,6 +390,12 @@ function Options:Init()
         { "Shop Auto-Invite",       "Invite players whispering 'inv port' OOC",  "autoInvitePort" },
         { "Party Mana Mini-Bar",    "Compact bar showing party mana users",      "showPartyMana", ApplyAll },
         { "Hardcore-Safe Mode",     "Conservative HP < 45% defensive warnings",  "hardcoreSafeMode" },
+        { "Combat Intel Micro-Bar", "TTK/Phase/Plates/Range/Kick bar (v6.7)",    "showCombatIntelBar", ApplyAll },
+        { "Intel Execute Alerts",   "Execute <20% and debuff refresh toasts",    "alertIntel" },
+        { "Quiet Raid Mode",        "Suppress non-critical toasts (v6.7)",       "quietRaidMode" },
+        { "Mute Audio Alerts",      "Silence VRK_Mage sound effects (v6.7)",     "muted" },
+        { "Auto Water Whisper",     "Polite reply to water/food whispers",       "autoWaterReply" },
+        { "Friend/Guild Auto-Inv",  "Accept group invites OOC from friends",     "autoAcceptFriendInvite" },
     }, -10, self.allCheckboxes)
 
     local bTheme = CreateCycleButton(c7, 140,
@@ -444,6 +450,20 @@ function Options:Init()
     bShp:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenPortalShop() end end)
     local bBk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bBk:SetSize(140, 24); bBk:SetPoint("LEFT", bShp, "RIGHT", 10, 0); bBk:SetText("Profile Backups")
     bBk:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:PrintBackups() end end)
+
+    local bInt = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bInt:SetSize(140, 24); bInt:SetPoint("TOPLEFT", bNdg, "BOTTOMLEFT", 0, -8); bInt:SetText("Combat Intel")
+    bInt:SetScript("OnClick", function() if NS.CombatIntelPlus then NS.CombatIntelPlus:PrintIntel() end end)
+    local bPrp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bPrp:SetSize(140, 24); bPrp:SetPoint("LEFT", bInt, "RIGHT", 10, 0); bPrp:SetText("Pre-Raid Prep %")
+    bPrp:SetScript("OnClick", function() if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintPrepScore() end end)
+    local bSt = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bSt:SetSize(140, 24); bSt:SetPoint("LEFT", bPrp, "RIGHT", 10, 0); bSt:SetText("Session Stats")
+    bSt:SetScript("OnClick", function() if NS.SessionAnalytics then NS.SessionAnalytics:PrintStats() end end)
+
+    local bCh = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bCh:SetSize(140, 24); bCh:SetPoint("TOPLEFT", bInt, "BOTTOMLEFT", 0, -8); bCh:SetText("v6.7 Changelog")
+    bCh:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenChangelog() end end)
+    local bCm = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bCm:SetSize(140, 24); bCm:SetPoint("LEFT", bCh, "RIGHT", 10, 0); bCm:SetText("All Commands")
+    bCm:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenCmdBrowser() end end)
+    local b67 = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); b67:SetSize(140, 24); b67:SetPoint("LEFT", bCm, "RIGHT", 10, 0); b67:SetText("v6.7 Self-Test")
+    b67:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:RunV67SelfTest() end end)
 
     -- Always-Visible Footer
     local btnTest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); btnTest:SetSize(156, 24); btnTest:SetPoint("BOTTOMLEFT", 16, 14); btnTest:SetText("Test Flash & Rotation")

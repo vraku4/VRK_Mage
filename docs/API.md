@@ -1,4 +1,4 @@
-# VRK_Mage v6.6.0 — Module & Public API Reference
+# VRK_Mage v6.7.0 — Module & Public API Reference
 
 ## Client Requirements
 - **Game:** World of Warcraft: Forever (`## Interface: 16001, 16002, 16003, 16100`)
@@ -32,6 +32,10 @@
 - **Leveling & Telemetry (v6.5):** `level`, `travel`, `batch [w] [f]`, `zone`, `telemetry [reset]`, `timeline`, `simrot [spec] [mp%] [ttk]`
 - **Economy & UX (v6.5-v6.6):** `eco`, `cloth`, `portalprofit [copper]`, `gearsum`, `cmp <A> <B>`, `tools`, `preset <minimal|leveling|dungeon|pvp>`, `res <1080p|1440p|ultrawide|laptop>`, `clean`, `snooze <key> [m]`, `undoopt`, `wizard`, `share`, `reagents`
 - **Group & PvP Plus (v6.6):** `grouppulse`, `aicheck`, `waterlog`, `polydr`, `escapekit`, `magefriends`, `mark <icon>`, `bench`, `compact`, `fixpos`, `diagbundle`
+- **Combat Intel & Analytics (v6.7 #951-#990):** `intel`, `steal`, `stats`, `weekly`, `topcasts`, `resetsession`
+- **Prep, Macros & Alt Mail (v6.7 #991-#1010):** `prep`, `enchants`, `hitcap`, `rescheck`, `macrocheck`, `macv2`, `altmail`, `buffsync`, `profstock`
+- **Social, Travel & PvP (v6.7 #1011-#1030):** `net`, `lockouts`, `comp`, `route [city]`, `portlog`, `readyline`, `enemycds`
+- **Profiles, UX & Dev (v6.7 #1031-#1050):** `profile <save|load|del|list>`, `pdiff [name]`, `auditpos`, `binds`, `changelog`, `cmds`, `modules`, `secretprobe`, `events`, `mute [m]`, `quiet`, `resetframe <key>`, `report`, `v67`
 
 ## Module Load Order (`VRK_Mage.toc`)
-`Utils.lua` -> `Procs.lua` -> `ArcaneHUD.lua` -> `ChannelBar.lua` -> `Rotation.lua` -> `GearAdvisor.lua` -> `QoL.lua` -> `ScrollHelper.lua` -> `DungeonRaid.lua` -> `PvPAndSurvival.lua` -> `CombatExtras.lua` -> `SpecMastery.lua` -> `ManaEconomy.lua` -> `HUDPolish.lua` -> `Encounters.lua` -> `PvPPlaybooks.lua` -> `EconomyAndTravel.lua` -> `EngineAndTools.lua` -> `ScrollAndDiag.lua` -> `LevelingSuite.lua` -> `CombatTelemetry.lua` -> `GearAndEcoSuite.lua` -> `UXAndGroupSuite.lua` -> `GroupPulseAndPvP.lua` -> `ConfigAndEnginePlus.lua` -> `ExtrasUI.lua` -> `Alerts.lua` -> `PortalBar.lua` -> `MinimapButton.lua` -> `Options.lua` -> `Core.lua`
+`Utils.lua` -> `Procs.lua` -> `ArcaneHUD.lua` -> `ChannelBar.lua` -> `Rotation.lua` -> `GearAdvisor.lua` -> `QoL.lua` -> `ScrollHelper.lua` -> `DungeonRaid.lua` -> `PvPAndSurvival.lua` -> `CombatExtras.lua` -> `SpecMastery.lua` -> `ManaEconomy.lua` -> `HUDPolish.lua` -> `Encounters.lua` -> `PvPPlaybooks.lua` -> `EconomyAndTravel.lua` -> `EngineAndTools.lua` -> `ScrollAndDiag.lua` -> `LevelingSuite.lua` -> `CombatTelemetry.lua` -> `GearAndEcoSuite.lua` -> `UXAndGroupSuite.lua` -> `GroupPulseAndPvP.lua` -> `ConfigAndEnginePlus.lua` -> `CombatIntelPlus.lua` -> `SessionAnalytics.lua` -> `MacroAndPrepSuite.lua` -> `SocialAndWorldSuite.lua` -> `UXPolishAndDevSuite.lua` -> `ExtrasUI.lua` -> `Alerts.lua` -> `PortalBar.lua` -> `MinimapButton.lua` -> `Options.lua` -> `Core.lua`

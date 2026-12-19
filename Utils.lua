@@ -627,6 +627,7 @@ NS.SOUNDS = {
 
 function NS.PlaySoundKey(key)
     if not key or key == "none" or not PlaySound then return end
+    if NS.UXPolishAndDevSuite and NS.UXPolishAndDevSuite:IsMuted() then return end
     for i = 1, #NS.SOUNDS do
         if NS.SOUNDS[i].key == key and NS.SOUNDS[i].id then
             pcall(PlaySound, NS.SOUNDS[i].id)

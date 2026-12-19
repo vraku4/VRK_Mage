@@ -74,6 +74,17 @@ local DEFAULTS = {
     groupPulsePos         = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 16, y = -240 },
     bestRuns              = {},
     dailyBackups          = {},
+    -- v6.7.0 defaults (#951-#1050)
+    showCombatIntelBar    = false,
+    intelBarPos           = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 224 },
+    alertIntel            = true,
+    quietRaidMode         = false,
+    muted                 = false,
+    autoWaterReply        = false,
+    autoAcceptFriendInvite = false,
+    namedProfiles         = {},
+    analytics             = {},
+    lastBannerVer         = "",
     showDecurseBar        = true,
     decurseRaidMode       = true,
     decurseIgnoreList     = {},
@@ -306,6 +317,7 @@ function Core:ApplyAllSettings()
     if NS.Encounters and NS.Encounters.ApplySettings then NS.Encounters:ApplySettings() end
     if NS.CombatTelemetry and NS.CombatTelemetry.ApplySettings then NS.CombatTelemetry:ApplySettings() end
     if NS.GroupPulseAndPvP and NS.GroupPulseAndPvP.ApplySettings then NS.GroupPulseAndPvP:ApplySettings() end
+    if NS.CombatIntelPlus and NS.CombatIntelPlus.ApplySettings then NS.CombatIntelPlus:ApplySettings() end
     if NS.Engine and NS.Engine.dock then NS.Engine.dock:SetShown(VRKMageDB and VRKMageDB.showMiniDock == true) end
 end
 
@@ -334,6 +346,7 @@ function Core:OnSpecChanged(announce)
     if announce and lastActiveSpec and cur ~= lastActiveSpec then
         local m = NS.GetSpecMeta(cur)
         NS.Print("Switched active spec profile to " .. m.hex .. m.name .. "|r (Rotation + HUD + Gear Advisor updated).")
+        if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:OnSpecChanged(cur) end
     end
     lastActiveSpec = cur
 end
@@ -397,10 +410,13 @@ function Core:ScanTargetDebuffs()
             if UnitIsDead("target") then
                 lastPolyTargetGUID = nil
                 NS.Alerts:ClearPolymorph(false)
+                if NS.SessionAnalytics then NS.SessionAnalytics:OnPolymorphEnded(false) end
             elseif not targetDebuffs["polymorph"] and not targetDebuffs["polymorph: turtle"] and not targetDebuffs["polymorph: pig"] then
                 lastPolyTargetGUID = nil
                 NS.Alerts:ClearPolymorph(true)
                 if NS.PvP and NS.PvP.OnPolymorphEnded then NS.PvP:OnPolymorphEnded(curGUID) end
+                if NS.UXAndGroupSuite then NS.UXAndGroupSuite:OnSheepBroken() end
+                if NS.SessionAnalytics then NS.SessionAnalytics:OnPolymorphEnded(true) end
             end
         end
     end
@@ -694,6 +710,9 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.CombatTelemetry then NS.CombatTelemetry:OnSlowTick(playerBuffs) end
         if NS.GroupPulseAndPvP then NS.GroupPulseAndPvP:OnSlowTick() end
         if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:CheckLowFPS() end
+        if NS.CombatIntelPlus then NS.CombatIntelPlus:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnSlowTick() end
+        if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:OnSlowTick() end
         if NS.Engine then NS.Engine:UpdateActionBarGlow() end
     end
 end)
@@ -722,6 +741,7 @@ local EVENTS = {
     "TRADE_SHOW", "TRADE_CLOSED", "CHAT_MSG_LOOT", "PARTY_KILL",
     "GUILDBANKFRAME_OPENED", "DISPLAY_SIZE_CHANGED", "PLAYER_LOGOUT",
     "PLAYER_XP_UPDATE", "PLAYER_MONEY", "MAIL_CLOSED",
+    "MERCHANT_CLOSED", "PARTY_INVITE_REQUEST",
 }
 for i = 1, #EVENTS do
     pcall(evt.RegisterEvent, evt, EVENTS[i])
@@ -781,6 +801,11 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.UXAndGroupSuite then NS.UXAndGroupSuite:Init() end
         if NS.GroupPulseAndPvP then NS.GroupPulseAndPvP:Init() end
         if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:Init() end
+        if NS.CombatIntelPlus then NS.CombatIntelPlus:Init() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:Init() end
+        if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:Init() end
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:Init() end
+        if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:Init() end
         NS.Options:Init()
         NS.DetectSpec()
         lastActiveSpec = NS.GetActiveSpec()
@@ -846,6 +871,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         end
         if NS.SpecMastery then NS.SpecMastery:OnCombatEnd() end
         if NS.CombatTelemetry then NS.CombatTelemetry:OnCombatEnd() end
+        if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatEnd() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatEnd() end
+        if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:FlushOOC() end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
         wipe(recentHits)
@@ -858,6 +886,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         end
         if NS.SpecMastery then NS.SpecMastery:OnCombatStart() end
         if NS.CombatTelemetry then NS.CombatTelemetry:OnCombatStart() end
+        if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatStart() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatStart() end
 
     elseif event == "PLAYER_TARGET_CHANGED" then
         Core:ScanTargetDebuffs()
@@ -866,6 +896,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.Encounters then NS.Encounters:OnTargetChanged() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnTargetChanged() end
         if NS.LevelingSuite then NS.LevelingSuite:CheckTargetDanger() end
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:CheckKoSTarget("target") end
 
     elseif event == "SPELL_UPDATE_COOLDOWN" then
         if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
@@ -911,6 +942,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
             local dur = (impCS >= 2) and 10 or ((impCS == 1) and 8 or 6)
             if NS.PvP then NS.PvP:OnCounterspellSuccess(victim, kicked, dur) end
             if NS.Rotation and NS.Rotation.RecordSuccessfulKick then NS.Rotation:RecordSuccessfulKick() end
+            if NS.CombatIntelPlus then NS.CombatIntelPlus:OnKickSuccess() end
+            if NS.SessionAnalytics then NS.SessionAnalytics:OnCounterspellHit() end
             if VRKMageDB and VRKMageDB.announceKick then
                 local msg = string.format("[VRK Mage] Counterspelled %s's %s!", victim, kicked)
                 if IsInRaid and IsInRaid() then
@@ -977,6 +1010,10 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.GearAdvisor then
             C_Timer.After(0.15, function() NS.GearAdvisor:UpdateMerchantUpgrades() end)
         end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnMerchantShow() end
+
+    elseif event == "MERCHANT_CLOSED" then
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnMerchantClosed() end
 
     elseif event == "BANKFRAME_OPENED" or event == "AUCTION_HOUSE_SHOW" or event == "MAIL_SHOW" or event == "GUILDBANKFRAME_OPENED" then
         if event == "MAIL_SHOW" and NS.GearAndEcoSuite then NS.GearAndEcoSuite:OnMailShow() end
@@ -992,6 +1029,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "PLAYER_MONEY" then
         if NS.LevelingSuite then NS.LevelingSuite:OnMoneyChanged() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnMoneyChanged() end
 
     elseif event == "DISPLAY_SIZE_CHANGED" then
         Core:ApplyAllSettings()
@@ -1002,6 +1040,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "PLAYER_LEVEL_UP" then
         if NS.EconomyAndTravel then NS.EconomyAndTravel:OnLevelUp(arg1) end
         if NS.LevelingSuite then NS.LevelingSuite:OnLevelUp(arg1) end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnLevelUp(arg1) end
         if NS.GearAdvisor then
             NS.GearAdvisor:ClearCache()
             C_Timer.After(0.25, function() NS.GearAdvisor:UpdateBagArrows(); NS.GearAdvisor:UpdateLootRollFrames(false) end)
@@ -1026,6 +1065,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         PrintDeathRecap()
         if NS.DungeonRaid then NS.DungeonRaid:RecordDeath() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnDeath() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnDeath() end
         if HasSoulstone and NS.Readable(HasSoulstone()) then
             NS.Print("|cff33ff99DON'T RELEASE! You have a SOULSTONE ready!|r")
             if NS.Alerts then NS.Alerts:ShowToast("|cff33ff99SOULSTONE READY — DON'T RELEASE!|r", 8) end
@@ -1034,6 +1074,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "PARTY_KILL" then
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnKill() end
         if NS.EconomyAndTravel then NS.EconomyAndTravel:OnKill() end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnKill() end
 
     elseif event == "TRADE_SHOW" then
         if NS.EconomyAndTravel then NS.EconomyAndTravel:OnTradeShow() end
@@ -1043,6 +1084,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "CHAT_MSG_LOOT" then
         if NS.Encounters then NS.Encounters:OnLootMessage(arg1) end
+        if NS.SessionAnalytics then NS.SessionAnalytics:OnLootMessage(arg1) end
 
     elseif event == "RESURRECT_REQUEST" then
         local rezzer = NS.Readable(arg1) or "Healer"
@@ -1051,7 +1093,19 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         NS.PlaySoundKey("ready")
 
     elseif event == "CONFIRM_SUMMON" then
-        if NS.DungeonRaid then NS.DungeonRaid:OnConfirmSummon() end
+        if NS.SocialAndWorldSuite then
+            local okSum, reason = NS.SocialAndWorldSuite:CanAutoAcceptSummon()
+            if not okSum then
+                NS.Print("|cffffcc33[Summon Guard]|r Auto-accept paused (" .. tostring(reason) .. ").")
+            elseif NS.DungeonRaid then
+                NS.DungeonRaid:OnConfirmSummon()
+            end
+        elseif NS.DungeonRaid then
+            NS.DungeonRaid:OnConfirmSummon()
+        end
+
+    elseif event == "PARTY_INVITE_REQUEST" then
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnPartyInvite(arg1) end
 
     elseif event == "UPDATE_BATTLEFIELD_STATUS" then
         if NS.PvP then NS.PvP:OnBattlefieldUpdate() end
@@ -1059,6 +1113,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "DUEL_REQUESTED" then
         if NS.PvP then NS.PvP:OnDuelRequested(arg1) end
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnDuelRequested(arg1) end
 
     elseif event == "CHAT_MSG_SYSTEM" then
         if NS.PvP then NS.PvP:OnSystemMessage(arg1) end
@@ -1070,6 +1125,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.DungeonRaid then NS.DungeonRaid:OnEnterZoneAdvisor() end
         if NS.PvP then NS.PvP:ResetSpottedHealers() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnZoneChanged() end
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnZoneChanged() end
         if NS.ScrollHelper then NS.ScrollHelper:Refresh() end
         if NS.LevelingSuite then NS.LevelingSuite:OnBagUpdate() end
         if NS.Encounters and IsInInstance then
@@ -1080,6 +1136,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 NS.Encounters:SendMageHello()
                 if NS.UXAndGroupSuite then NS.UXAndGroupSuite:OnEnterInstance(zName) end
                 if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:CheckPreDungeonRepair() end
+                if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:RecordInstanceEnter(zName) end
+                if NS.SessionAnalytics then NS.SessionAnalytics:OnEnterInstance() end
             elseif NS.UXAndGroupSuite then
                 NS.UXAndGroupSuite:OnLeaveInstance()
             end
@@ -1114,6 +1172,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 if NS.Rotation then NS.Rotation:RecordProcCast(low) end
                 if NS.SpecMastery then NS.SpecMastery:OnSpellCast(low, playerBuffs, targetDebuffs) end
                 if NS.CombatTelemetry then NS.CombatTelemetry:OnSpellCast(arg3 or sName, playerBuffs) end
+                if NS.CombatIntelPlus then NS.CombatIntelPlus:OnSpellCast(low, playerBuffs) end
+                if NS.SessionAnalytics then NS.SessionAnalytics:OnSpellCast(sName, playerBuffs) end
 
                 if string.find(low, "counterspell", 1, true) then
                     lastCSCastTime = GetTime()
@@ -1139,14 +1199,21 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                     if NS.PvP then NS.PvP:OnFrostNovaCast() end
                 elseif string.find(low, "remove lesser curse", 1, true) then
                     if NS.DungeonRaid and NS.DungeonRaid.RecordDecurse then NS.DungeonRaid:RecordDecurse() end
-                elseif string.find(low, "portal:", 1, true) and NS.PortalBar then
-                    NS.PortalBar:OnPortalCast(sName)
+                elseif string.find(low, "portal:", 1, true) then
+                    if NS.PortalBar then NS.PortalBar:OnPortalCast(sName) end
+                    if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnPortalCast(sName) end
                 elseif string.find(low, "comprehend scroll", 1, true) and NS.ScrollHelper then
                     NS.ScrollHelper:OnDecipherSuccess()
                 elseif low == "study" and NS.ScrollAndDiag then
                     NS.ScrollAndDiag:OnStudyCast()
                 end
                 if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
+            end
+        else
+            local u = NS.Readable(arg1)
+            if (u == "target" or u == "focus") and NS.SocialAndWorldSuite then
+                local sn = NS.GetSpellInfoSafe(arg3)
+                if type(sn) == "string" then NS.SocialAndWorldSuite:RecordEnemyCast(u, sn) end
             end
         end
 
@@ -1162,14 +1229,16 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "CHAT_MSG_ADDON" then
         if NS.DungeonRaid then NS.DungeonRaid:OnAddonMessage(arg1, arg2) end
         if NS.Encounters then NS.Encounters:OnAddonMessage(arg1, arg2, arg4) end
+        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnAddonMessage(arg1, arg2, arg4) end
 
     elseif event == "CHAT_MSG_RAID" or event == "CHAT_MSG_RAID_LEADER" or event == "CHAT_MSG_RAID_WARNING" then
         if NS.DungeonRaid then NS.DungeonRaid:OnChatPullCheck(arg1) end
         if NS.Encounters then NS.Encounters:OnChatMessage(arg1, arg2) end
 
     elseif event == "CHAT_MSG_PARTY" or event == "CHAT_MSG_PARTY_LEADER" or event == "CHAT_MSG_WHISPER" then
-        if event == "CHAT_MSG_WHISPER" and NS.ExtrasUI then
-            NS.ExtrasUI:RecordShopWhisper(NS.Readable(arg2), NS.Readable(arg1))
+        if event == "CHAT_MSG_WHISPER" then
+            if NS.ExtrasUI then NS.ExtrasUI:RecordShopWhisper(NS.Readable(arg2), NS.Readable(arg1)) end
+            if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnWhisper(arg2, arg1) end
         end
         if event ~= "CHAT_MSG_WHISPER" and NS.DungeonRaid then
             NS.DungeonRaid:OnChatPullCheck(arg1)
@@ -1211,7 +1280,7 @@ function Core:RunSelfTest()
     end
     local rawP = UnitPower and UnitPower("player", 0)
     NS.Print(string.format("  Secret Values active?  : %s", NS.IsSecret(rawP) and "|cffffcc33YES (fallback tracker active)|r" or "|cff33ff99NO (exact readings)|r"))
-    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options" }
+    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options", "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite", "SocialAndWorldSuite", "UXPolishAndDevSuite" }
     local modOK = 0
     for i = 1, #mods do if NS[mods[i]] then modOK = modOK + 1 end end
     NS.Print(string.format("  Modules loaded         : %d / %d", modOK, #mods))
@@ -1426,6 +1495,43 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "cmp" then if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:CompareTwoItems(arg) end
     elseif cmd == "gearsum" then if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:PrintGearSummary() end
     elseif cmd == "diagbundle" then if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:OpenDiagBundle() end
+    -- v6.7.0 commands (#951-#1050)
+    elseif cmd == "intel" then if NS.CombatIntelPlus then NS.CombatIntelPlus:PrintIntel() end
+    elseif cmd == "steal" then if NS.CombatIntelPlus then NS.CombatIntelPlus:PrintStealScan() end
+    elseif cmd == "stats" then if NS.SessionAnalytics then NS.SessionAnalytics:PrintStats() end
+    elseif cmd == "weekly" then if NS.SessionAnalytics then NS.SessionAnalytics:PrintWeekly() end
+    elseif cmd == "topcasts" then if NS.SessionAnalytics then NS.SessionAnalytics:PrintTopCasts() end
+    elseif cmd == "resetsession" then if NS.SessionAnalytics then NS.SessionAnalytics:ResetSession() end
+    elseif cmd == "prep" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintPrepScore() end
+    elseif cmd == "enchants" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintEnchantAudit() end
+    elseif cmd == "hitcap" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintHitCapPlan() end
+    elseif cmd == "rescheck" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintResistanceCheck() end
+    elseif cmd == "macrocheck" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:AuditMacros() end
+    elseif cmd == "macv2" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:CreateUtilityMacros() end
+    elseif cmd == "altmail" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintAltMailPrep() end
+    elseif cmd == "buffsync" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintGroupBuffSync() end
+    elseif cmd == "profstock" then if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintProfStock() end
+    elseif cmd == "net" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintMageNetwork() end
+    elseif cmd == "lockouts" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintLockouts() end
+    elseif cmd == "comp" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintGroupComp() end
+    elseif cmd == "route" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintRoute(arg) end
+    elseif cmd == "portlog" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintPortLog() end
+    elseif cmd == "readyline" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintReadyLine() end
+    elseif cmd == "enemycds" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintEnemyCDs() end
+    elseif cmd == "profile" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:ManageProfiles(arg) end
+    elseif cmd == "pdiff" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:PrintProfileDiff(arg) end
+    elseif cmd == "auditpos" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:AuditPositions() end
+    elseif cmd == "binds" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:CheckKeybinds() end
+    elseif cmd == "changelog" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenChangelog() end
+    elseif cmd == "cmds" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenCmdBrowser() end
+    elseif cmd == "modules" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:PrintModulesAudit() end
+    elseif cmd == "secretprobe" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:PrintSecretProbe() end
+    elseif cmd == "events" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:PrintEventRates() end
+    elseif cmd == "mute" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:SetMute(arg) end
+    elseif cmd == "quiet" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:ToggleQuiet() end
+    elseif cmd == "resetframe" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:ResetSingleFrame(arg) end
+    elseif cmd == "report" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenBugReport() end
+    elseif cmd == "v67" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:RunV67SelfTest() end
     elseif cmd == "dump" then if NS.Engine then NS.Engine:DumpMageSpells() end
     elseif cmd == "diff" then if NS.Engine then NS.Engine:PrintConfigDiff() end
     elseif cmd == "bug" then if NS.Engine then NS.Engine:PrintBugSnapshot() end
@@ -1464,6 +1570,11 @@ SlashCmdList["VRKMAGE"] = function(msg)
             tostring(NS.GetActiveSpec()), tostring(NS.detectedSpec), tostring(VRKMageDB.specOverride), tostring(VRKMageDB.rotAoE), fsr))
         NS.Print(string.format("Mana: %.0f/%.0f (%.0f%%, est=%s) | glowFallback=%s", curM, maxM, pctM, tostring(estM), tostring(NS.Procs.glowFallbackActive)))
     else
-        NS.Print("Cmds: |cff69ccf0/vrkmage|r, selftest, spec, aoe, gear, bis [add/remove ID], cons, lootlog, alerts, decurses, runs, coach [share], duels [reset], pvp, macros [force], saveset/loadset/sets [name], pull [s], scroll, layout, export, test, unlock/lock, debug")
+        local hint = NS.UXPolishAndDevSuite and NS.UXPolishAndDevSuite:SuggestCommand(cmd)
+        if hint then
+            NS.Print("Unknown command '|cffff8844" .. cmd .. "|r'. Did you mean |cff33ff99/vrkmage " .. hint .. "|r? Type |cff69ccf0/vrkmage cmds|r for all commands.")
+        else
+            NS.Print("Cmds: |cff69ccf0/vrkmage|r, cmds, intel, stats, prep, net, v67, selftest, spec, aoe, gear, bis, cons, macros, pull, export, unlock/lock, debug")
+        end
     end
 end

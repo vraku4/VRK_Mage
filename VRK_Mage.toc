@@ -1,8 +1,8 @@
 ## Interface: 16001, 16002, 16003, 16100
 ## Title: |cff69ccf0VRK|r |cffff80ffMage|r
-## Notes: Complete WoW Forever 3-Spec Mage Suite v6.6 (#1-#950): GroupPulseAndPvP, ConfigAndEnginePlus, LevelingSuite, CombatTelemetry, GearAndEcoSuite, UXAndGroupSuite, ScrollAndDiag, Multi-Proc Flash & 7-Tab GUI.
+## Notes: Complete WoW Forever 3-Spec Mage Suite v6.7 (#1-#1050): CombatIntelPlus, SessionAnalytics, MacroAndPrepSuite, SocialAndWorldSuite, UXPolishAndDevSuite, GroupPulseAndPvP & 7-Tab GUI.
 ## Author: VRK
-## Version: 6.6.0
+## Version: 6.7.0
 ## SavedVariables: VRKMageDB
 
 Utils.lua
@@ -30,6 +30,11 @@ GearAndEcoSuite.lua
 UXAndGroupSuite.lua
 GroupPulseAndPvP.lua
 ConfigAndEnginePlus.lua
+CombatIntelPlus.lua
+SessionAnalytics.lua
+MacroAndPrepSuite.lua
+SocialAndWorldSuite.lua
+UXPolishAndDevSuite.lua
 ExtrasUI.lua
 Alerts.lua
 PortalBar.lua
