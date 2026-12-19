@@ -227,7 +227,7 @@ function AU:InitArcRing()
     if self.ringFrame then return end
     local f = CreateFrame("Frame", "VRKMageArcaneRing", UIParent)
     f:SetSize(56, 56)
-    f:SetPoint("CENTER", UIParent, "CENTER", -122, -90)
+    f:SetPoint("CENTER", UIParent, "CENTER", -148, -28)
     f:SetMovable(true); f:EnableMouse(false); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(sf) if not (VRKMageDB and VRKMageDB.locked) then sf:StartMoving() end end)
@@ -252,7 +252,7 @@ function AU:InitSplitBar()
     if self.splitFrame then return end
     local f = CreateFrame("Frame", "VRKMageSplitABMB", UIParent, "BackdropTemplate")
     f:SetSize(184, 24)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, -148)
+    f:SetPoint("CENTER", UIParent, "CENTER", -220, -98)
     f:SetMovable(true); f:EnableMouse(false); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
@@ -287,7 +287,7 @@ function AU:ApplySettings()
         if VRKMageDB and VRKMageDB.arcaneRingPos and VRKMageDB.arcaneRingPos.point then
             local p = VRKMageDB.arcaneRingPos
             self.ringFrame:ClearAllPoints()
-            self.ringFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -122, p.y or -90)
+            self.ringFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -148, p.y or -28)
         end
         self.ringFrame:SetShown((VRKMageDB and VRKMageDB.showArcaneRing == true) and isArc)
     end
@@ -297,7 +297,7 @@ function AU:ApplySettings()
         if VRKMageDB and VRKMageDB.splitABMBPos and VRKMageDB.splitABMBPos.point then
             local p = VRKMageDB.splitABMBPos
             self.splitFrame:ClearAllPoints()
-            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or -148)
+            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -220, p.y or -98)
         end
         self.splitFrame:SetShown((VRKMageDB and VRKMageDB.showSplitABMB == true) and isArc)
     end

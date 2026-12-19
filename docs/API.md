@@ -1,4 +1,4 @@
-# VRK_Mage v7.0.0 — Module & Public API Reference
+# VRK_Mage v7.0.1 — Module & Public API Reference
 
 ## Client Requirements
 - **Game:** World of Warcraft: Forever (`## Interface: 16001, 16002, 16003, 16100`)

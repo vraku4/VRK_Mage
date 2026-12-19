@@ -207,7 +207,7 @@ function FU:InitSplitBar()
     if self.splitFrame then return end
     local f = CreateFrame("Frame", "VRKMageSplitFire", UIParent, "BackdropTemplate")
     f:SetSize(184, 24)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, -174)
+    f:SetPoint("CENTER", UIParent, "CENTER", -220, -128)
     f:SetMovable(true); f:EnableMouse(false); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
@@ -242,7 +242,7 @@ function FU:ApplySettings()
         if VRKMageDB and VRKMageDB.splitFirePos and VRKMageDB.splitFirePos.point then
             local p = VRKMageDB.splitFirePos
             self.splitFrame:ClearAllPoints()
-            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or -174)
+            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -220, p.y or -128)
         end
         self.splitFrame:SetShown((VRKMageDB and VRKMageDB.showSplitFire == true) and isFire)
     end

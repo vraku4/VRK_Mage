@@ -253,6 +253,10 @@ function UP:AuditPositions()
         "VRKMageBurstBar", "VRKMageRotFrame", "VRKMageAlertFrame", "VRKMagePortalAnchor",
         "VRKMageScrollBtn", "VRKMageDecurseFrame", "VRKMageNovaBar", "VRKMagePullBar",
         "VRKMageCastTimeline", "VRKMageGroupPulse", "VRKMageCombatIntelBar",
+        "VRKMageArcaneModePill", "VRKMageAMVolleyBar", "VRKMageGemReminder", "VRKMageNetMPSBar",
+        "VRKMageArcaneRing", "VRKMageSplitABMB",
+        "VRKMageScorchBar", "VRKMageFireModePill", "VRKMageFlamestrikeBar", "VRKMageSplitFire",
+        "VRKMageWCBar", "VRKMageFrostModePill", "VRKMageBlizzBar", "VRKMageSplitFrost",
     }
     local sw = UIParent and UIParent:GetWidth() or 1920
     local sh = UIParent and UIParent:GetHeight() or 1080
@@ -536,8 +540,8 @@ end
 -- #1049 First-Run / Upgrade Banner
 function UP:Init()
     bootTime = GetTime()
-    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "7.0.0" then
-        VRKMageDB.lastBannerVer = "7.0.0"
-        NS.Print("|cffc084ffUpgraded to VRK_Mage v7.0.0 (#1-#1230 — Full 3-Spec Trilogy)!|r Type |cff69ccf0/vrkmage frost|r or |cff69ccf0/vrkmage trilogy|r.")
+    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "7.0.1" then
+        VRKMageDB.lastBannerVer = "7.0.1"
+        NS.Print("|cff33ff99VRK_Mage v7.0.1 (Audit & Polish):|r Zero default HUD overlaps & hardened secret-safe combat checks! (/vrkmage trilogy)")
     end
 end

@@ -243,10 +243,7 @@ function CI:GetRangeTier()
     if NS.IsSpellKnownByName("Frost Nova") and NS.IsSpellInRangeSafe("Frost Nova", "target") then
         -- Note: Nova isn't a targeted range check everywhere; use Fire Blast (20y) / Poly (30y) / Frostbolt (30-36y)
     end
-    if CheckInteractDistance then
-        local okM, close = pcall(CheckInteractDistance, "target", 3) -- ~10y
-        if okM and NS.Readable(close) == true then return "<10y" end
-    end
+    if NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") then return "<10y" end
     if NS.IsSpellKnownByName("Fire Blast") and NS.IsSpellInRangeSafe("Fire Blast", "target") then return "<=20y" end
     if NS.IsSpellKnownByName("Polymorph") and NS.IsSpellInRangeSafe("Polymorph", "target") then return "21-30y" end
     if NS.IsSpellKnownByName("Frostbolt") and NS.IsSpellInRangeSafe("Frostbolt", "target") then return "31-36y" end
@@ -435,7 +432,12 @@ function CI:OnSlowTick(buffs, targetDebuffs)
     end
 
     -- #964 Target-of-Target Aggro Watcher in groups
-    if inCombat and IsInGroup and IsInGroup() and UnitExists("target") and UnitIsUnit("targettarget", "player") then
+    local tgtIsMe = false
+    if inCombat and IsInGroup and IsInGroup() and UnitExists("target") and UnitIsUnit then
+        local okU, resU = pcall(UnitIsUnit, "targettarget", "player")
+        tgtIsMe = okU and NS.Readable(resU) == true
+    end
+    if tgtIsMe then
         if (now - lastAggroWarn) >= 10 then
             lastAggroWarn = now
             if NS.Alerts and NS.Alerts.ShowToast then

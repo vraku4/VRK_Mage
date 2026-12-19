@@ -216,7 +216,7 @@ function FU:InitSplitBar()
     if self.splitFrame then return end
     local f = CreateFrame("Frame", "VRKMageSplitFrost", UIParent, "BackdropTemplate")
     f:SetSize(184, 24)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, -200)
+    f:SetPoint("CENTER", UIParent, "CENTER", -220, -158)
     f:SetMovable(true); f:EnableMouse(false); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
@@ -251,7 +251,7 @@ function FU:ApplySettings()
         if VRKMageDB and VRKMageDB.splitFrostPos and VRKMageDB.splitFrostPos.point then
             local p = VRKMageDB.splitFrostPos
             self.splitFrame:ClearAllPoints()
-            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or -200)
+            self.splitFrame:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -220, p.y or -158)
         end
         self.splitFrame:SetShown((VRKMageDB and VRKMageDB.showSplitFrost == true) and isFrost)
     end
@@ -269,7 +269,7 @@ function FU:OnSlowTick(buffs, targetDebuffs)
 
     -- #1214 Melee-Close Solo Kiting Alert
     if isFrost and inCombat and not (IsInGroup and IsInGroup()) and UnitExists("target") and UnitCanAttack("player", "target") then
-        local close = CheckInteractDistance and NS.Readable(CheckInteractDistance("target", 3)) == true
+        local close = NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
         if close and (now - lastKiteWarn) >= 12 then
             local nR = NS.IsSpellKnownByName("Frost Nova") and NS.IsSpellReady("Frost Nova")
             local cR = NS.IsSpellKnownByName("Cone of Cold") and NS.IsSpellReady("Cone of Cold")

@@ -198,7 +198,7 @@ function FE:InitFlamestrikeBar()
     if self.fsBar then return end
     local sb = CreateFrame("StatusBar", "VRKMageFlamestrikeBar", UIParent, "BackdropTemplate")
     sb:SetSize(176, 12)
-    sb:SetPoint("CENTER", UIParent, "CENTER", 0, 34)
+    sb:SetPoint("CENTER", UIParent, "CENTER", 220, 40)
     sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     sb:SetStatusBarColor(1.0, 0.42, 0.10, 0.95)
     sb:SetMinMaxValues(0, 8)
@@ -223,7 +223,7 @@ function FE:ApplySettings()
         if VRKMageDB and VRKMageDB.flamestrikeBarPos and VRKMageDB.flamestrikeBarPos.point then
             local p = VRKMageDB.flamestrikeBarPos
             self.fsBar:ClearAllPoints()
-            self.fsBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or 34)
+            self.fsBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 220, p.y or 40)
         end
     end
 end
@@ -263,7 +263,7 @@ function FE:OnSlowTick(buffs, targetDebuffs)
 
     -- #1132 Blast Wave 10y & #1133 Dragon's Breath readiness
     if inCombat and UnitExists("target") and UnitCanAttack("player", "target") and (now - lastBWAlert) >= 12 then
-        local close = CheckInteractDistance and NS.Readable(CheckInteractDistance("target", 3)) == true
+        local close = NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
         local plates = (NS.CombatIntelPlus and NS.CombatIntelPlus.CountHostilePlates and NS.CombatIntelPlus:CountHostilePlates()) or 0
         if close and plates >= 3 and NS.IsSpellKnownByName("Blast Wave") and NS.IsSpellReady("Blast Wave") then
             lastBWAlert = now

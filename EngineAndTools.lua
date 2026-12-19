@@ -31,6 +31,7 @@ local CHANGELOG = {
     ["6.8.0"] = "v6.8.0: Added 60 Arcane Mage upgrades (#1051-#1110) across ArcaneMasteryPlus, ArcaneEconomyAndSpells & ArcaneUtilityAndUI! Type /vrkmage arcane or /vrkmage arcanecheck.",
     ["6.9.0"] = "v6.9.0: Added 60 Fire Mage upgrades (#1111-#1170) across FireMasteryPlus, FireAoEAndEconomy & FireUtilityAndUI! Type /vrkmage fire or /vrkmage firecheck.",
     ["7.0.0"] = "v7.0.0: Added 60 Frost Mage upgrades (#1171-#1230) — Full 3-Spec Trilogy COMPLETE! Type /vrkmage frost, /vrkmage frostcheck or /vrkmage trilogy.",
+    ["7.0.1"] = "v7.0.1: Audit pass — eliminated default HUD overlaps, hardened secret-safe combat checks (NS.CheckCloseRangeSafe, UnitIsUnit pcall) & expanded /vrkmage auditpos.",
 }
 
 -- #568 Safe Error Boundary with rate limit & #615 ring-buffer (last 10 errors)

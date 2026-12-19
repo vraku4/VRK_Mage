@@ -163,7 +163,7 @@ function FRM:InitWCBar()
     if self.wcBar then return end
     local sb = CreateFrame("StatusBar", "VRKMageWCBar", UIParent, "BackdropTemplate")
     sb:SetSize(176, 14)
-    sb:SetPoint("CENTER", UIParent, "CENTER", 0, 16)
+    sb:SetPoint("CENTER", UIParent, "CENTER", 220, 20)
     sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     sb:SetStatusBarColor(0.35, 0.88, 1.0, 0.95)
     sb:SetMinMaxValues(0, 15)
@@ -186,7 +186,7 @@ function FRM:InitModePill()
     if self.modePill then return end
     local f = CreateFrame("Button", "VRKMageFrostModePill", UIParent, "BackdropTemplate")
     f:SetSize(74, 20)
-    f:SetPoint("CENTER", UIParent, "CENTER", 132, -138)
+    f:SetPoint("CENTER", UIParent, "CENTER", 152, -44)
     f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:RegisterForDrag("LeftButton")
@@ -228,7 +228,7 @@ function FRM:ApplySettings()
         if VRKMageDB and VRKMageDB.wcBarPos and VRKMageDB.wcBarPos.point then
             local p = VRKMageDB.wcBarPos
             self.wcBar:ClearAllPoints()
-            self.wcBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or 16)
+            self.wcBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 220, p.y or 20)
         end
         self.wcBar:SetShown((VRKMageDB and VRKMageDB.showWCBar == true) and isFrost)
     end
@@ -237,7 +237,7 @@ function FRM:ApplySettings()
         if VRKMageDB and VRKMageDB.frostModePillPos and VRKMageDB.frostModePillPos.point then
             local p = VRKMageDB.frostModePillPos
             self.modePill:ClearAllPoints()
-            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 132, p.y or -138)
+            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 152, p.y or -44)
         end
         self.modePill:SetShown((VRKMageDB and VRKMageDB.showFrostModePill == true) and isFrost)
     end
@@ -381,7 +381,7 @@ function FRM:OnSlowTick(buffs, targetDebuffs)
     -- #1185 Cone of Cold shatter window (<10y + frozen)
     if inCombat and NS.IsSpellKnownByName("Cone of Cold") and NS.IsSpellReady("Cone of Cold") and (now - lastCoCWarn) >= 10 then
         local frozen = IsTargetFrozen(targetDebuffs)
-        local close = UnitExists("target") and CheckInteractDistance and NS.Readable(CheckInteractDistance("target", 3)) == true
+        local close = NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
         if frozen and close then
             lastCoCWarn = now
             if NS.Alerts and NS.Alerts.ShowToast then

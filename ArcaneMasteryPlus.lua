@@ -255,7 +255,7 @@ function AM:InitModePill()
     if self.modePill then return end
     local f = CreateFrame("Button", "VRKMageArcaneModePill", UIParent, "BackdropTemplate")
     f:SetSize(74, 20)
-    f:SetPoint("CENTER", UIParent, "CENTER", 132, -90)
+    f:SetPoint("CENTER", UIParent, "CENTER", 152, 4)
     f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:RegisterForDrag("LeftButton")
@@ -321,7 +321,7 @@ function AM:ApplySettings()
         if VRKMageDB and VRKMageDB.arcaneModePillPos and VRKMageDB.arcaneModePillPos.point then
             local p = VRKMageDB.arcaneModePillPos
             self.modePill:ClearAllPoints()
-            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 132, p.y or -90)
+            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 152, p.y or 4)
         end
         self.modePill:SetShown(show)
     end

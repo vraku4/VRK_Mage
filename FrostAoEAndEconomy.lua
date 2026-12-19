@@ -208,7 +208,7 @@ function FAE:InitBlizzBar()
     if self.blizzBar then return end
     local sb = CreateFrame("StatusBar", "VRKMageBlizzBar", UIParent, "BackdropTemplate")
     sb:SetSize(176, 12)
-    sb:SetPoint("CENTER", UIParent, "CENTER", 0, -2)
+    sb:SetPoint("CENTER", UIParent, "CENTER", 220, 0)
     sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     sb:SetStatusBarColor(0.28, 0.78, 1.0, 0.95)
     sb:SetMinMaxValues(0, 1)
@@ -233,7 +233,7 @@ function FAE:ApplySettings()
         if VRKMageDB and VRKMageDB.blizzBarPos and VRKMageDB.blizzBarPos.point then
             local p = VRKMageDB.blizzBarPos
             self.blizzBar:ClearAllPoints()
-            self.blizzBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or -2)
+            self.blizzBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 220, p.y or 0)
         end
     end
 end

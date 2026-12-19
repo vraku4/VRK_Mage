@@ -252,7 +252,7 @@ function AE:InitMPSBar()
     if self.mpsBar then return end
     local f = CreateFrame("Frame", "VRKMageNetMPSBar", UIParent, "BackdropTemplate")
     f:SetSize(176, 12)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, -60)
+    f:SetPoint("CENTER", UIParent, "CENTER", -220, -68)
     f:SetMovable(true); f:EnableMouse(false); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 5, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
@@ -297,7 +297,7 @@ function AE:ApplySettings()
         if VRKMageDB and VRKMageDB.netMPSBarPos and VRKMageDB.netMPSBarPos.point then
             local p = VRKMageDB.netMPSBarPos
             self.mpsBar:ClearAllPoints()
-            self.mpsBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or -60)
+            self.mpsBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or -220, p.y or -68)
         end
         self.mpsBar:SetShown(VRKMageDB and VRKMageDB.showNetMPSBar == true)
     end

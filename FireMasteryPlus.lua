@@ -191,7 +191,7 @@ function FM:InitScorchBar()
     if self.scorchBar then return end
     local sb = CreateFrame("StatusBar", "VRKMageScorchBar", UIParent, "BackdropTemplate")
     sb:SetSize(176, 14)
-    sb:SetPoint("CENTER", UIParent, "CENTER", 0, 52)
+    sb:SetPoint("CENTER", UIParent, "CENTER", 220, 60)
     sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     sb:SetStatusBarColor(1.0, 0.48, 0.14, 0.95)
     sb:SetMinMaxValues(0, 30)
@@ -214,7 +214,7 @@ function FM:InitModePill()
     if self.modePill then return end
     local f = CreateFrame("Button", "VRKMageFireModePill", UIParent, "BackdropTemplate")
     f:SetSize(74, 20)
-    f:SetPoint("CENTER", UIParent, "CENTER", 132, -114)
+    f:SetPoint("CENTER", UIParent, "CENTER", 152, -20)
     f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:RegisterForDrag("LeftButton")
@@ -257,7 +257,7 @@ function FM:ApplySettings()
         if VRKMageDB and VRKMageDB.scorchBarPos and VRKMageDB.scorchBarPos.point then
             local p = VRKMageDB.scorchBarPos
             self.scorchBar:ClearAllPoints()
-            self.scorchBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 0, p.y or 52)
+            self.scorchBar:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 220, p.y or 60)
         end
         self.scorchBar:SetShown((VRKMageDB and VRKMageDB.showScorchBar == true) and isFire)
     end
@@ -266,7 +266,7 @@ function FM:ApplySettings()
         if VRKMageDB and VRKMageDB.fireModePillPos and VRKMageDB.fireModePillPos.point then
             local p = VRKMageDB.fireModePillPos
             self.modePill:ClearAllPoints()
-            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 132, p.y or -114)
+            self.modePill:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x or 152, p.y or -20)
         end
         self.modePill:SetShown((VRKMageDB and VRKMageDB.showFireModePill == true) and isFire)
     end

@@ -305,6 +305,13 @@ function NS.IsSpellInRangeSafe(spellName, unit)
     return true
 end
 
+function NS.CheckCloseRangeSafe(unit)
+    unit = unit or "target"
+    if not (CheckInteractDistance and UnitExists(unit)) then return false end
+    local ok, res = pcall(CheckInteractDistance, unit, 3)
+    return ok and NS.Readable(res) == true
+end
+
 function NS.GetActionButtonClickType()
     local useDown = GetCVarBool and NS.Readable(GetCVarBool("ActionButtonUseKeyDown"))
     return useDown and "LeftButtonDown" or "LeftButtonUp"
