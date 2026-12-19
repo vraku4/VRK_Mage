@@ -1,0 +1,20 @@
+<Bindings>
+    <Binding name="VRKMAGE_TOGGLE_GUI" header="VRKMAGE" category="ADDONS">
+        if VRK_Mage and VRK_Mage.ToggleOptions then VRK_Mage.ToggleOptions() elseif SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"]("") end
+    </Binding>
+    <Binding name="VRKMAGE_TOGGLE_AOE" category="ADDONS">
+        if SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"]("aoe") end
+    </Binding>
+    <Binding name="VRKMAGE_TOGGLE_LOCK" category="ADDONS">
+        if VRKMageDB and SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"](VRKMageDB.locked and "unlock" or "lock") end
+    </Binding>
+    <Binding name="VRKMAGE_TEST_FLASH" category="ADDONS">
+        if SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"]("test") end
+    </Binding>
+    <Binding name="VRKMAGE_PULL_10" category="ADDONS">
+        if SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"]("pull 10") end
+    </Binding>
+    <Binding name="VRKMAGE_PREVIEW_ALL" category="ADDONS">
+        if SlashCmdList and SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"]("previewall") end
+    </Binding>
+</Bindings>
