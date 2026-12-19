@@ -183,7 +183,7 @@ function Options:Init()
         local sf = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 4, -6); sf:SetPoint("BOTTOMRIGHT", -24, 6)
         local content = CreateFrame("Frame", nil, sf)
-        content:SetSize(465, 580)
+        content:SetSize(465, 720)
         sf:SetScrollChild(content)
 
         page:Hide()
@@ -396,6 +396,13 @@ function Options:Init()
         { "Mute Audio Alerts",      "Silence VRK_Mage sound effects (v6.7)",     "muted" },
         { "Auto Water Whisper",     "Polite reply to water/food whispers",       "autoWaterReply" },
         { "Friend/Guild Auto-Inv",  "Accept group invites OOC from friends",     "autoAcceptFriendInvite" },
+        { "Arcane Mode Pill (v6.8)","AUTO/BURN/CONS/TRASH clickable pill",      "showArcaneModePill", ApplyAll },
+        { "Arcane Tips & Warnings", "Hardcast-AM / queue / double-proc hints",   "alertArcaneTips" },
+        { "PoM Hold for Movement",  "Suggest banking PoM for run phases",        "pomHoldForMove" },
+        { "OOC Conjure Gem Strip",  "Show reminder when you have 0 Mana Gems",   "showGemReminder", ApplyAll },
+        { "Net Mana/sec Bar (v6.8)","Bidirectional gain/drain MPS spark bar",    "showNetMPSBar", ApplyAll },
+        { "Radial AB Ring (v6.8)",  "4-segment Arcane Blast radial indicator",   "showArcaneRing", ApplyAll },
+        { "Split AB/MB Dual Bar",   "Minimal side-by-side AB/MB bar (v6.8)",     "showSplitABMB", ApplyAll },
     }, -10, self.allCheckboxes)
 
     local bTheme = CreateCycleButton(c7, 140,
@@ -464,6 +471,16 @@ function Options:Init()
     bCm:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenCmdBrowser() end end)
     local b67 = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); b67:SetSize(140, 24); b67:SetPoint("LEFT", bCm, "RIGHT", 10, 0); b67:SetText("v6.7 Self-Test")
     b67:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:RunV67SelfTest() end end)
+
+    local bArc = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bArc:SetSize(140, 24); bArc:SetPoint("TOPLEFT", bCh, "BOTTOMLEFT", 0, -8); bArc:SetText("Arcane Dashboard")
+    bArc:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OpenDashboard() end end)
+    local bAOp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bAOp:SetSize(140, 24); bAOp:SetPoint("LEFT", bArc, "RIGHT", 10, 0); bAOp:SetText("Arcane Opener")
+    bAOp:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:PrintOpenerScript() end end)
+    local bACk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bACk:SetSize(140, 24); bACk:SetPoint("LEFT", bAOp, "RIGHT", 10, 0); bACk:SetText("Arcane v6.8 Test")
+    bACk:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:RunArcaneCheck() end end)
+
+    local sBias = CreateCleanSlider(c7, "Arcane DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "arcaneBurstBias")
+    sBias:SetPoint("TOPLEFT", bArc, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sBias
 
     -- Always-Visible Footer
     local btnTest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); btnTest:SetSize(156, 24); btnTest:SetPoint("BOTTOMLEFT", 16, 14); btnTest:SetText("Test Flash & Rotation")

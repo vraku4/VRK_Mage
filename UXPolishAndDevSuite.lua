@@ -54,6 +54,8 @@ local KNOWN_COMMANDS = {
     "readyline", "enemycds", "profile", "pdiff", "auditpos", "binds",
     "changelog", "cmds", "modules", "secretprobe", "events", "mute", "quiet",
     "resetframe", "report", "v67",
+    -- v6.8.0 Arcane commands
+    "arcane", "arcanecheck", "arcanetrainer", "arcaneopener", "arcanebias",
 }
 
 local CMD_GROUPS = {
@@ -67,6 +69,8 @@ local CMD_GROUPS = {
     "=== Group, Travel & PvP ===",
     "net | lockouts | comp | route [city] | portlog | readyline | enemycds | mark | aicheck",
     "grouppulse | polydr | escapekit | magefriends | waterlog | pull | break | matchup | kos",
+    "=== Arcane Mastery (v6.8 #1051-#1110) ===",
+    "arcane | arcanecheck | arcaneopener | arcanetrainer | arcanebias <0-100>",
     "=== Profiles, UX & Dev ===",
     "profile <save|load|del|list> | pdiff [name] | preset | res | clean | mute [m] | quiet",
     "resetframe <key> | auditpos | binds | changelog | cmds | modules | secretprobe | events",
@@ -90,6 +94,7 @@ local EXPECTED_MODULES = {
     "Alerts", "PortalBar", "MinimapButton", "Options", "Core",
     "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite",
     "SocialAndWorldSuite", "UXPolishAndDevSuite",
+    "ArcaneMasteryPlus", "ArcaneEconomyAndSpells", "ArcaneUtilityAndUI",
 }
 
 -- #1034 Colorblind & High-Contrast Palette Helper
@@ -521,8 +526,8 @@ end
 -- #1049 First-Run / Upgrade Banner
 function UP:Init()
     bootTime = GetTime()
-    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "6.7.0" then
-        VRKMageDB.lastBannerVer = "6.7.0"
-        NS.Print("|cffc084ffUpgraded to VRK_Mage v6.7.0 (#1-#1050)!|r Type |cff69ccf0/vrkmage changelog|r or |cff69ccf0/vrkmage cmds|r.")
+    if type(VRKMageDB) == "table" and VRKMageDB.lastBannerVer ~= "6.8.0" then
+        VRKMageDB.lastBannerVer = "6.8.0"
+        NS.Print("|cffc084ffUpgraded to VRK_Mage v6.8.0 (#1-#1110)!|r Type |cff69ccf0/vrkmage arcane|r or |cff69ccf0/vrkmage arcanecheck|r.")
     end
 end

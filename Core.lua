@@ -85,6 +85,20 @@ local DEFAULTS = {
     namedProfiles         = {},
     analytics             = {},
     lastBannerVer         = "",
+    -- v6.8.0 Arcane defaults (#1051-#1110)
+    showArcaneModePill    = false,
+    arcaneModePillPos     = { point = "CENTER", relPoint = "CENTER", x = 132, y = -90 },
+    alertArcaneTips       = true,
+    arcaneBurstBias       = 50,
+    pomHoldForMove        = false,
+    showGemReminder       = true,
+    gemReminderPos        = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 252 },
+    showNetMPSBar         = false,
+    netMPSBarPos          = { point = "CENTER", relPoint = "CENTER", x = 0, y = -60 },
+    showArcaneRing        = false,
+    arcaneRingPos         = { point = "CENTER", relPoint = "CENTER", x = -122, y = -90 },
+    showSplitABMB         = false,
+    splitABMBPos          = { point = "CENTER", relPoint = "CENTER", x = 0, y = -148 },
     showDecurseBar        = true,
     decurseRaidMode       = true,
     decurseIgnoreList     = {},
@@ -318,6 +332,9 @@ function Core:ApplyAllSettings()
     if NS.CombatTelemetry and NS.CombatTelemetry.ApplySettings then NS.CombatTelemetry:ApplySettings() end
     if NS.GroupPulseAndPvP and NS.GroupPulseAndPvP.ApplySettings then NS.GroupPulseAndPvP:ApplySettings() end
     if NS.CombatIntelPlus and NS.CombatIntelPlus.ApplySettings then NS.CombatIntelPlus:ApplySettings() end
+    if NS.ArcaneMasteryPlus and NS.ArcaneMasteryPlus.ApplySettings then NS.ArcaneMasteryPlus:ApplySettings() end
+    if NS.ArcaneEconomyAndSpells and NS.ArcaneEconomyAndSpells.ApplySettings then NS.ArcaneEconomyAndSpells:ApplySettings() end
+    if NS.ArcaneUtilityAndUI and NS.ArcaneUtilityAndUI.ApplySettings then NS.ArcaneUtilityAndUI:ApplySettings() end
     if NS.Engine and NS.Engine.dock then NS.Engine.dock:SetShown(VRKMageDB and VRKMageDB.showMiniDock == true) end
 end
 
@@ -642,6 +659,7 @@ function Core:ScanAuras()
     NS.SetPlayerBuffsRef(playerBuffs)
     Core:ScanTargetDebuffs()
     if NS.Procs then NS.Procs:Evaluate(playerBuffs) end
+    if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
     if NS.ArcaneHUD then NS.ArcaneHUD:UpdateArcaneBlast(playerDebuffs, playerBuffs, targetDebuffs) end
     if NS.ChannelBar then NS.ChannelBar:UpdateBurstBar(playerBuffs) end
     if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
@@ -700,6 +718,7 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
 
         if NS.ArcaneHUD then NS.ArcaneHUD:OnUpdate() end
         if NS.Procs then NS.Procs:Evaluate(playerBuffs) end
+    if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
         if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
         if NS.DungeonRaid then NS.DungeonRaid:OnSlowTick(); NS.DungeonRaid:CheckBossFinalBurn() end
         if NS.Alerts then NS.Alerts:Evaluate(playerBuffs, playerDebuffs, playerHasCurse, targetDebuffs) end
@@ -713,6 +732,9 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnSlowTick(playerBuffs, targetDebuffs) end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnSlowTick() end
         if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:OnSlowTick() end
+        if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnSlowTick(playerBuffs) end
+        if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:OnSlowTick(playerBuffs) end
+        if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnSlowTick(playerBuffs, playerDebuffs) end
         if NS.Engine then NS.Engine:UpdateActionBarGlow() end
     end
 end)
@@ -806,6 +828,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:Init() end
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:Init() end
         if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:Init() end
+        if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:Init() end
+        if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:Init() end
+        if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:Init() end
         NS.Options:Init()
         NS.DetectSpec()
         lastActiveSpec = NS.GetActiveSpec()
@@ -845,6 +870,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "PLAYER_TALENT_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "CHARACTER_POINTS_CHANGED" then
         NS.Rotation:RefreshKnownSpells()
         NS.ArcaneHUD:RebuildCooldowns()
+        if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:ScanArcaneTalents() end
         Core:OnSpecChanged(true)
 
     elseif event == "CVAR_UPDATE" then
@@ -873,6 +899,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.CombatTelemetry then NS.CombatTelemetry:OnCombatEnd() end
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatEnd() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatEnd() end
+        if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnCombatEnd() end
         if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:FlushOOC() end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
@@ -888,6 +915,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.CombatTelemetry then NS.CombatTelemetry:OnCombatStart() end
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatStart() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatStart() end
+        if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnCombatStart() end
 
     elseif event == "PLAYER_TARGET_CHANGED" then
         Core:ScanTargetDebuffs()
@@ -919,12 +947,14 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_FAILED" then
         if NS.Readable(arg1) == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStop() end
+            if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnChannelStop(true) end
         end
 
     elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
         local u = NS.Readable(arg1)
         if u == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStop() end
+            if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnChannelStop(true) end
             -- Track lockout school if interrupted while casting (#78)
             local sName = NS.GetSpellInfoSafe(arg3)
             if type(sName) == "string" then
@@ -959,6 +989,10 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
         if NS.Readable(arg1) == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnChannelStart() end
+            if NS.ArcaneMasteryPlus then
+                local chName, chS, chE = NS.GetUnitCastSafe("player")
+                NS.ArcaneMasteryPlus:OnChannelStart(chName, chS, chE, playerBuffs)
+            end
             if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
         end
 
@@ -970,6 +1004,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
         if NS.Readable(arg1) == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnChannelStop() end
+            if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnChannelStop(false) end
             if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
         end
 
@@ -981,6 +1016,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
             if (flag == "WOUND" or flag == "CRITICAL") and type(dmg) == "number" and dmg > 0 then
                 local src = (UnitExists("target") and UnitCanAttack("player", "target") and NS.Readable(UnitName("target"))) or "Enemy"
                 RecordIncomingHit(src, flag == "CRITICAL" and "Crit" or "Hit", dmg)
+                if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnIncomingHit() end
             end
         end
 
@@ -1174,6 +1210,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 if NS.CombatTelemetry then NS.CombatTelemetry:OnSpellCast(arg3 or sName, playerBuffs) end
                 if NS.CombatIntelPlus then NS.CombatIntelPlus:OnSpellCast(low, playerBuffs) end
                 if NS.SessionAnalytics then NS.SessionAnalytics:OnSpellCast(sName, playerBuffs) end
+                if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnSpellCast(low, playerBuffs) end
+                if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnSpellCast(low, playerBuffs) end
 
                 if string.find(low, "counterspell", 1, true) then
                     lastCSCastTime = GetTime()
@@ -1280,7 +1318,7 @@ function Core:RunSelfTest()
     end
     local rawP = UnitPower and UnitPower("player", 0)
     NS.Print(string.format("  Secret Values active?  : %s", NS.IsSecret(rawP) and "|cffffcc33YES (fallback tracker active)|r" or "|cff33ff99NO (exact readings)|r"))
-    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options", "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite", "SocialAndWorldSuite", "UXPolishAndDevSuite" }
+    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options", "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite", "SocialAndWorldSuite", "UXPolishAndDevSuite", "ArcaneMasteryPlus", "ArcaneEconomyAndSpells", "ArcaneUtilityAndUI" }
     local modOK = 0
     for i = 1, #mods do if NS[mods[i]] then modOK = modOK + 1 end end
     NS.Print(string.format("  Modules loaded         : %d / %d", modOK, #mods))
@@ -1532,6 +1570,12 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "resetframe" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:ResetSingleFrame(arg) end
     elseif cmd == "report" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenBugReport() end
     elseif cmd == "v67" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:RunV67SelfTest() end
+    -- v6.8.0 Arcane commands (#1051-#1110)
+    elseif cmd == "arcane" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OpenDashboard() end
+    elseif cmd == "arcanecheck" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:RunArcaneCheck() end
+    elseif cmd == "arcanetrainer" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:ToggleTrainer() end
+    elseif cmd == "arcaneopener" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:PrintOpenerScript() end
+    elseif cmd == "arcanebias" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:SetBurstBias(arg) end
     elseif cmd == "dump" then if NS.Engine then NS.Engine:DumpMageSpells() end
     elseif cmd == "diff" then if NS.Engine then NS.Engine:PrintConfigDiff() end
     elseif cmd == "bug" then if NS.Engine then NS.Engine:PrintBugSnapshot() end

@@ -1,4 +1,4 @@
-# VRK_Mage v6.7.0 — Module & Public API Reference
+# VRK_Mage v6.8.0 — Module & Public API Reference
 
 ## Client Requirements
 - **Game:** World of Warcraft: Forever (`## Interface: 16001, 16002, 16003, 16100`)
@@ -36,6 +36,7 @@
 - **Prep, Macros & Alt Mail (v6.7 #991-#1010):** `prep`, `enchants`, `hitcap`, `rescheck`, `macrocheck`, `macv2`, `altmail`, `buffsync`, `profstock`
 - **Social, Travel & PvP (v6.7 #1011-#1030):** `net`, `lockouts`, `comp`, `route [city]`, `portlog`, `readyline`, `enemycds`
 - **Profiles, UX & Dev (v6.7 #1031-#1050):** `profile <save|load|del|list>`, `pdiff [name]`, `auditpos`, `binds`, `changelog`, `cmds`, `modules`, `secretprobe`, `events`, `mute [m]`, `quiet`, `resetframe <key>`, `report`, `v67`
+- **Arcane Mastery Suite (v6.8 #1051-#1110):** `arcane`, `arcanecheck`, `arcanetrainer`, `arcaneopener`, `arcanebias <0-100>`
 
 ## Module Load Order (`VRK_Mage.toc`)
-`Utils.lua` -> `Procs.lua` -> `ArcaneHUD.lua` -> `ChannelBar.lua` -> `Rotation.lua` -> `GearAdvisor.lua` -> `QoL.lua` -> `ScrollHelper.lua` -> `DungeonRaid.lua` -> `PvPAndSurvival.lua` -> `CombatExtras.lua` -> `SpecMastery.lua` -> `ManaEconomy.lua` -> `HUDPolish.lua` -> `Encounters.lua` -> `PvPPlaybooks.lua` -> `EconomyAndTravel.lua` -> `EngineAndTools.lua` -> `ScrollAndDiag.lua` -> `LevelingSuite.lua` -> `CombatTelemetry.lua` -> `GearAndEcoSuite.lua` -> `UXAndGroupSuite.lua` -> `GroupPulseAndPvP.lua` -> `ConfigAndEnginePlus.lua` -> `CombatIntelPlus.lua` -> `SessionAnalytics.lua` -> `MacroAndPrepSuite.lua` -> `SocialAndWorldSuite.lua` -> `UXPolishAndDevSuite.lua` -> `ExtrasUI.lua` -> `Alerts.lua` -> `PortalBar.lua` -> `MinimapButton.lua` -> `Options.lua` -> `Core.lua`
+`Utils.lua` -> `Procs.lua` -> `ArcaneHUD.lua` -> `ChannelBar.lua` -> `Rotation.lua` -> `GearAdvisor.lua` -> `QoL.lua` -> `ScrollHelper.lua` -> `DungeonRaid.lua` -> `PvPAndSurvival.lua` -> `CombatExtras.lua` -> `SpecMastery.lua` -> `ManaEconomy.lua` -> `HUDPolish.lua` -> `Encounters.lua` -> `PvPPlaybooks.lua` -> `EconomyAndTravel.lua` -> `EngineAndTools.lua` -> `ScrollAndDiag.lua` -> `LevelingSuite.lua` -> `CombatTelemetry.lua` -> `GearAndEcoSuite.lua` -> `UXAndGroupSuite.lua` -> `GroupPulseAndPvP.lua` -> `ConfigAndEnginePlus.lua` -> `CombatIntelPlus.lua` -> `SessionAnalytics.lua` -> `MacroAndPrepSuite.lua` -> `SocialAndWorldSuite.lua` -> `UXPolishAndDevSuite.lua` -> `ArcaneMasteryPlus.lua` -> `ArcaneEconomyAndSpells.lua` -> `ArcaneUtilityAndUI.lua` -> `ExtrasUI.lua` -> `Alerts.lua` -> `PortalBar.lua` -> `MinimapButton.lua` -> `Options.lua` -> `Core.lua`

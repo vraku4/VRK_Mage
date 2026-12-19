@@ -116,6 +116,8 @@ local CLEAN_FRAMES = {
     "VRKMagePortalAnchor", "VRKMageScrollBtn", "VRKMageDecurseFrame", "VRKMageNovaBar",
     "VRKMagePullBar", "VRKMageCastTimeline", "VRKMageMiniDock", "VRKMageManaGraph",
     "VRKMageGroupPulse", "VRKMageCombatIntelBar",
+    "VRKMageArcaneModePill", "VRKMageAMVolleyBar", "VRKMageGemReminder", "VRKMageNetMPSBar",
+    "VRKMageArcaneRing", "VRKMageSplitABMB",
 }
 
 function UX:ToggleCleanMode()
