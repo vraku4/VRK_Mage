@@ -99,6 +99,16 @@ local DEFAULTS = {
     arcaneRingPos         = { point = "CENTER", relPoint = "CENTER", x = -122, y = -90 },
     showSplitABMB         = false,
     splitABMBPos          = { point = "CENTER", relPoint = "CENTER", x = 0, y = -148 },
+    -- v6.9.0 Fire defaults (#1111-#1170)
+    showScorchBar         = false,
+    scorchBarPos          = { point = "CENTER", relPoint = "CENTER", x = 0, y = 52 },
+    showFireModePill      = false,
+    fireModePillPos       = { point = "CENTER", relPoint = "CENTER", x = 132, y = -114 },
+    flamestrikeBarPos     = { point = "CENTER", relPoint = "CENTER", x = 0, y = 34 },
+    showSplitFire         = false,
+    splitFirePos          = { point = "CENTER", relPoint = "CENTER", x = 0, y = -174 },
+    alertFireTips         = true,
+    fireBurstBias         = 50,
     showDecurseBar        = true,
     decurseRaidMode       = true,
     decurseIgnoreList     = {},
@@ -335,6 +345,9 @@ function Core:ApplyAllSettings()
     if NS.ArcaneMasteryPlus and NS.ArcaneMasteryPlus.ApplySettings then NS.ArcaneMasteryPlus:ApplySettings() end
     if NS.ArcaneEconomyAndSpells and NS.ArcaneEconomyAndSpells.ApplySettings then NS.ArcaneEconomyAndSpells:ApplySettings() end
     if NS.ArcaneUtilityAndUI and NS.ArcaneUtilityAndUI.ApplySettings then NS.ArcaneUtilityAndUI:ApplySettings() end
+    if NS.FireMasteryPlus and NS.FireMasteryPlus.ApplySettings then NS.FireMasteryPlus:ApplySettings() end
+    if NS.FireAoEAndEconomy and NS.FireAoEAndEconomy.ApplySettings then NS.FireAoEAndEconomy:ApplySettings() end
+    if NS.FireUtilityAndUI and NS.FireUtilityAndUI.ApplySettings then NS.FireUtilityAndUI:ApplySettings() end
     if NS.Engine and NS.Engine.dock then NS.Engine.dock:SetShown(VRKMageDB and VRKMageDB.showMiniDock == true) end
 end
 
@@ -660,6 +673,7 @@ function Core:ScanAuras()
     Core:ScanTargetDebuffs()
     if NS.Procs then NS.Procs:Evaluate(playerBuffs) end
     if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
+    if NS.FireMasteryPlus then NS.FireMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
     if NS.ArcaneHUD then NS.ArcaneHUD:UpdateArcaneBlast(playerDebuffs, playerBuffs, targetDebuffs) end
     if NS.ChannelBar then NS.ChannelBar:UpdateBurstBar(playerBuffs) end
     if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
@@ -719,6 +733,7 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.ArcaneHUD then NS.ArcaneHUD:OnUpdate() end
         if NS.Procs then NS.Procs:Evaluate(playerBuffs) end
     if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
+    if NS.FireMasteryPlus then NS.FireMasteryPlus:OnAuraState(playerBuffs, targetDebuffs) end
         if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
         if NS.DungeonRaid then NS.DungeonRaid:OnSlowTick(); NS.DungeonRaid:CheckBossFinalBurn() end
         if NS.Alerts then NS.Alerts:Evaluate(playerBuffs, playerDebuffs, playerHasCurse, targetDebuffs) end
@@ -735,6 +750,9 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnSlowTick(playerBuffs) end
         if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:OnSlowTick(playerBuffs) end
         if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnSlowTick(playerBuffs, playerDebuffs) end
+        if NS.FireMasteryPlus then NS.FireMasteryPlus:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.FireAoEAndEconomy then NS.FireAoEAndEconomy:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnSlowTick(playerBuffs, targetDebuffs) end
         if NS.Engine then NS.Engine:UpdateActionBarGlow() end
     end
 end)
@@ -831,6 +849,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:Init() end
         if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:Init() end
         if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:Init() end
+        if NS.FireMasteryPlus then NS.FireMasteryPlus:Init() end
+        if NS.FireAoEAndEconomy then NS.FireAoEAndEconomy:Init() end
+        if NS.FireUtilityAndUI then NS.FireUtilityAndUI:Init() end
         NS.Options:Init()
         NS.DetectSpec()
         lastActiveSpec = NS.GetActiveSpec()
@@ -871,6 +892,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         NS.Rotation:RefreshKnownSpells()
         NS.ArcaneHUD:RebuildCooldowns()
         if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:ScanArcaneTalents() end
+        if NS.FireAoEAndEconomy then NS.FireAoEAndEconomy:ScanFireTalents() end
         Core:OnSpecChanged(true)
 
     elseif event == "CVAR_UPDATE" then
@@ -900,6 +922,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatEnd() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatEnd() end
         if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnCombatEnd() end
+        if NS.FireMasteryPlus then NS.FireMasteryPlus:OnCombatEnd() end
+        if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnCombatEnd() end
         if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:FlushOOC() end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
@@ -916,6 +940,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnCombatStart() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnCombatStart() end
         if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnCombatStart() end
+        if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnCombatStart() end
 
     elseif event == "PLAYER_TARGET_CHANGED" then
         Core:ScanTargetDebuffs()
@@ -937,6 +962,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if u == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStart() end
             local sn = NS.GetSpellInfoSafe(arg3)
+            if type(sn) == "string" and NS.FireMasteryPlus then
+                NS.FireMasteryPlus:OnSpellStart(sn, playerBuffs)
+            end
             if type(sn) == "string" and string.find(string.lower(sn), "comprehend scroll", 1, true) and NS.ScrollAndDiag then
                 NS.ScrollAndDiag:OnScrollCastStart(NS.ScrollHelper and NS.ScrollHelper.currentName or nil)
             end
@@ -1212,6 +1240,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 if NS.SessionAnalytics then NS.SessionAnalytics:OnSpellCast(sName, playerBuffs) end
                 if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnSpellCast(low, playerBuffs) end
                 if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnSpellCast(low, playerBuffs) end
+                if NS.FireMasteryPlus then NS.FireMasteryPlus:OnSpellCast(low, playerBuffs) end
+                if NS.FireAoEAndEconomy then NS.FireAoEAndEconomy:OnSpellCast(low) end
+                if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnSpellCast(low, playerBuffs) end
 
                 if string.find(low, "counterspell", 1, true) then
                     lastCSCastTime = GetTime()
@@ -1268,6 +1299,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.DungeonRaid then NS.DungeonRaid:OnAddonMessage(arg1, arg2) end
         if NS.Encounters then NS.Encounters:OnAddonMessage(arg1, arg2, arg4) end
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnAddonMessage(arg1, arg2, arg4) end
+        if NS.FireMasteryPlus then NS.FireMasteryPlus:OnAddonMessage(arg1, arg2) end
 
     elseif event == "CHAT_MSG_RAID" or event == "CHAT_MSG_RAID_LEADER" or event == "CHAT_MSG_RAID_WARNING" then
         if NS.DungeonRaid then NS.DungeonRaid:OnChatPullCheck(arg1) end
@@ -1318,7 +1350,7 @@ function Core:RunSelfTest()
     end
     local rawP = UnitPower and UnitPower("player", 0)
     NS.Print(string.format("  Secret Values active?  : %s", NS.IsSecret(rawP) and "|cffffcc33YES (fallback tracker active)|r" or "|cff33ff99NO (exact readings)|r"))
-    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options", "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite", "SocialAndWorldSuite", "UXPolishAndDevSuite", "ArcaneMasteryPlus", "ArcaneEconomyAndSpells", "ArcaneUtilityAndUI" }
+    local mods = { "Procs", "ArcaneHUD", "ChannelBar", "Rotation", "GearAdvisor", "QoL", "ScrollHelper", "Alerts", "DungeonRaid", "PvP", "CombatExtras", "PortalBar", "MinimapButton", "Options", "CombatIntelPlus", "SessionAnalytics", "MacroAndPrepSuite", "SocialAndWorldSuite", "UXPolishAndDevSuite", "ArcaneMasteryPlus", "ArcaneEconomyAndSpells", "ArcaneUtilityAndUI", "FireMasteryPlus", "FireAoEAndEconomy", "FireUtilityAndUI" }
     local modOK = 0
     for i = 1, #mods do if NS[mods[i]] then modOK = modOK + 1 end end
     NS.Print(string.format("  Modules loaded         : %d / %d", modOK, #mods))
@@ -1576,6 +1608,14 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "arcanetrainer" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:ToggleTrainer() end
     elseif cmd == "arcaneopener" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:PrintOpenerScript() end
     elseif cmd == "arcanebias" then if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:SetBurstBias(arg) end
+    -- v6.9.0 Fire commands (#1111-#1170)
+    elseif cmd == "fire" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OpenDashboard() end
+    elseif cmd == "firecheck" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:RunFireCheck() end
+    elseif cmd == "firetrainer" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:ToggleTrainer() end
+    elseif cmd == "fireopener" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:PrintOpenerScript() end
+    elseif cmd == "firebias" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:SetBurstBias(arg) end
+    elseif cmd == "scorchlead" then if NS.FireMasteryPlus then NS.FireMasteryPlus:SetScorchLeader(arg, true) end
+    elseif cmd == "firepvp" then if NS.FireUtilityAndUI then NS.FireUtilityAndUI:PrintPvPBurstCard() end
     elseif cmd == "dump" then if NS.Engine then NS.Engine:DumpMageSpells() end
     elseif cmd == "diff" then if NS.Engine then NS.Engine:PrintConfigDiff() end
     elseif cmd == "bug" then if NS.Engine then NS.Engine:PrintBugSnapshot() end

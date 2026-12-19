@@ -183,7 +183,7 @@ function Options:Init()
         local sf = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 4, -6); sf:SetPoint("BOTTOMRIGHT", -24, 6)
         local content = CreateFrame("Frame", nil, sf)
-        content:SetSize(465, 720)
+        content:SetSize(465, 860)
         sf:SetScrollChild(content)
 
         page:Hide()
@@ -403,6 +403,10 @@ function Options:Init()
         { "Net Mana/sec Bar (v6.8)","Bidirectional gain/drain MPS spark bar",    "showNetMPSBar", ApplyAll },
         { "Radial AB Ring (v6.8)",  "4-segment Arcane Blast radial indicator",   "showArcaneRing", ApplyAll },
         { "Split AB/MB Dual Bar",   "Minimal side-by-side AB/MB bar (v6.8)",     "showSplitABMB", ApplyAll },
+        { "Scorch 5/5 Bar (v6.9)",  "Improved Scorch & Ignite timer bar",        "showScorchBar", ApplyAll },
+        { "Fire Mode Pill (v6.9)",  "BOSS/AOE/PYRO/SAVE clickable pill",         "showFireModePill", ApplyAll },
+        { "Split Scorch/Pyro Bar",  "Minimal side-by-side Scorch/Pyro bar",      "showSplitFire", ApplyAll },
+        { "Fire Tips & Warnings",   "Hardcast-Pyro / Hot-Hand / Scorch save",    "alertFireTips" },
     }, -10, self.allCheckboxes)
 
     local bTheme = CreateCycleButton(c7, 140,
@@ -481,6 +485,16 @@ function Options:Init()
 
     local sBias = CreateCleanSlider(c7, "Arcane DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "arcaneBurstBias")
     sBias:SetPoint("TOPLEFT", bArc, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sBias
+
+    local bFir = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFir:SetSize(140, 24); bFir:SetPoint("TOPLEFT", sBias, "BOTTOMLEFT", 0, -10); bFir:SetText("Fire Dashboard")
+    bFir:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OpenDashboard() end end)
+    local bFOp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFOp:SetSize(140, 24); bFOp:SetPoint("LEFT", bFir, "RIGHT", 10, 0); bFOp:SetText("Fire Opener")
+    bFOp:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:PrintOpenerScript() end end)
+    local bFCk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFCk:SetSize(140, 24); bFCk:SetPoint("LEFT", bFOp, "RIGHT", 10, 0); bFCk:SetText("Fire v6.9 Test")
+    bFCk:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:RunFireCheck() end end)
+
+    local sFBias = CreateCleanSlider(c7, "Fire DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "fireBurstBias")
+    sFBias:SetPoint("TOPLEFT", bFir, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFBias
 
     -- Always-Visible Footer
     local btnTest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); btnTest:SetSize(156, 24); btnTest:SetPoint("BOTTOMLEFT", 16, 14); btnTest:SetText("Test Flash & Rotation")
