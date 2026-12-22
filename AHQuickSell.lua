@@ -138,8 +138,14 @@ function QS:ScanBags()
         end
     end
 
+    local sortMode = (VRKMageDB and VRKMageDB.qsSort) or "VALUE"
     for _, entry in pairs(byKey) do bagItems[#bagItems + 1] = entry end
     table.sort(bagItems, function(a, b)
+        if sortMode == "NAME" then
+            return (a.name or "") < (b.name or "")
+        elseif sortMode == "QTY" then
+            if a.qty ~= b.qty then return a.qty > b.qty end
+        end
         local ap = (a.ahMin or (a.sellPrice * 2)) * a.qty
         local bp = (b.ahMin or (b.sellPrice * 2)) * b.qty
         return ap > bp
@@ -359,6 +365,16 @@ function QS:UpdateUI()
             if r.postBtn then
                 r.postBtn:SetShown(not e.skipped)
             end
+            -- Subtle profit tint on row background
+            if e.skipped then
+                r:SetBackdropColor(0.08, 0.08, 0.10, 0.55)
+            elseif e.ahMin and e.ahMin > 0 and e.sellPrice and e.sellPrice >= e.ahMin then
+                r:SetBackdropColor(0.22, 0.15, 0.06, 0.85)
+            elseif e.ahMin and e.ahMin > 0 and e.sellPrice and e.ahMin >= e.sellPrice * 2 then
+                r:SetBackdropColor(0.07, 0.18, 0.11, 0.88)
+            else
+                r:SetBackdropColor(0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.72)
+            end
             r:Show()
         else
             r.entry = nil
@@ -381,6 +397,10 @@ function QS:Init()
 
     local hdr = UI.SkinWindow(f, "|cff33ff99VRK Quick Sell|r |cffffd233(Zygor-Style)|r", "Backpack items -> live AH scan -> 1-click Post", { headerH = 42, footerH = 26 })
     f.vrkClose:SetScript("OnClick", function() f:Hide() end)
+    local mktBtn = UI.CreateFlatButton(hdr, 54, 18, "Market", function()
+        if NS.AHMarketTools then NS.AHMarketTools:Toggle() end
+    end, false)
+    mktBtn:SetPoint("RIGHT", f.vrkClose, "LEFT", -4, 0)
 
     -- Docked toggle button right next to "VRK Upgrades" on AuctionHouseFrame!
     local tabBtn = UI.CreateFlatButton(UIParent, 90, 22, "Quick Sell", function()
@@ -430,7 +450,7 @@ function QS:Init()
 
     -- Search Box + Scroll hint right between Controls and Status
     local sb = CreateFrame("EditBox", nil, f, "BackdropTemplate")
-    sb:SetSize(220, 18); sb:SetPoint("TOPLEFT", 12, -75); sb:SetAutoFocus(false)
+    sb:SetSize(188, 18); sb:SetPoint("TOPLEFT", 12, -75); sb:SetAutoFocus(false)
     sb:SetFontObject(GameFontHighlightSmall); sb:SetTextInsets(6, 6, 1, 1)
     UI.SetFlatBorder(sb, 0.04, 0.04, 0.08, 0.95, 0.32, 0.28, 0.55, 0.85)
     local sHint = sb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -446,6 +466,17 @@ function QS:Init()
     local pageLbl = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     pageLbl:SetPoint("TOPRIGHT", -14, -78)
     self.pageLbl = pageLbl
+
+    local sortBtn = UI.CreateFlatButton(f, 64, 18, "Sort:Val", function()
+        VRKMageDB = VRKMageDB or {}
+        local cur = VRKMageDB.qsSort or "VALUE"
+        VRKMageDB.qsSort = (cur == "VALUE" and "QTY") or (cur == "QTY" and "NAME") or "VALUE"
+        local lbl = (VRKMageDB.qsSort == "VALUE" and "Sort:Val") or (VRKMageDB.qsSort == "QTY" and "Sort:Qty") or "Sort:A-Z"
+        QS.sortBtn:SetText(lbl)
+        QS:ScanBags()
+    end, false)
+    sortBtn:SetPoint("LEFT", sb, "RIGHT", 4, 0)
+    self.sortBtn = sortBtn
 
     -- Mouse-wheel scrolling over the whole Quick Sell frame!
     f:EnableMouseWheel(true)
@@ -560,7 +591,11 @@ function QS:OnAuctionHouseEvent(event, arg1)
         end
         if anchor and self.frame then
             self.frame:ClearAllPoints()
-            self.frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+            if VRKMageDB and VRKMageDB.ahDockLeft then
+                self.frame:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -6, 0)
+            else
+                self.frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+            end
         end
         self:ScanBags()
     elseif event == "AUCTION_HOUSE_CLOSED" then

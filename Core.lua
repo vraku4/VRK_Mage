@@ -960,6 +960,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     if NS.GearRoadmap then NS.GearRoadmap:Init() end
     if NS.AHSuitePro then NS.AHSuitePro:Init() end
     if NS.AHQuickSell then NS.AHQuickSell:Init() end
+    if NS.AHMarketTools then NS.AHMarketTools:Init() end
     if NS.CharGearPlanner then NS.CharGearPlanner:Init(); NS.CharGearPlanner:AttachToCharacterFrame() end
     if NS.GearAdvisor then C_Timer.After(4.0, function() NS.GearAdvisor:CheckLoginReagentStock() end) end
         if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:Init() end
@@ -1653,6 +1654,13 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "ahspec" then
         if NS.GearAdvisor then
             NS.GearAdvisor:PrintAHSpecGuide()
+        end
+    elseif cmd == "ahdock" then
+        if VRKMageDB then
+            VRKMageDB.ahDockLeft = not VRKMageDB.ahDockLeft
+            NS.Print("AH panels docked on: |cffffd233" .. (VRKMageDB.ahDockLeft and "LEFT" or "RIGHT") .. "|r side of Auction House.")
+            if NS.GearAdvisor and NS.GearAdvisor.ahPanel then NS.GearAdvisor:InitAHPanel() end
+            if NS.AHQuickSell and NS.AHQuickSell.frame then NS.AHQuickSell:OnAuctionHouseEvent("AUCTION_HOUSE_SHOW") end
         end
     elseif cmd == "prepbuffs" then
         if NS.GearAdvisor then

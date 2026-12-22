@@ -689,6 +689,15 @@ function Options:Init()
         { "Character Gear Planner", function() if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end end, true },
         { "AH Pro Suite (5 Tabs)",  function() if NS.AHSuitePro then NS.AHSuitePro:Toggle() end end, true },
         { "AH Quick Sell (Zygor)",  function() if NS.AHQuickSell then NS.AHQuickSell:Toggle() end end, true },
+        { "AH Market Tools (ROI)",  function() if NS.AHMarketTools then NS.AHMarketTools:Toggle() end end, true },
+        { "AH Dock: Left / Right",  function()
+            if VRKMageDB then
+                VRKMageDB.ahDockLeft = not VRKMageDB.ahDockLeft
+                NS.Print("AH panels docked on: |cffffd233" .. (VRKMageDB.ahDockLeft and "LEFT" or "RIGHT") .. "|r")
+                if NS.GearAdvisor and NS.GearAdvisor.ahPanel then NS.GearAdvisor:InitAHPanel() end
+                if NS.AHQuickSell and NS.AHQuickSell.frame then NS.AHQuickSell:OnAuctionHouseEvent("AUCTION_HOUSE_SHOW") end
+            end
+        end },
         { "Zygor Step Tracker",     function() if NS.GearRoadmap then NS.GearRoadmap:ToggleZygorTracker() end end, true },
         { "Gear Roadmap (1-60)",    function() if NS.GearRoadmap then NS.GearRoadmap:Toggle() end end },
         { "Forever Codex (7 Tabs)", function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end end },

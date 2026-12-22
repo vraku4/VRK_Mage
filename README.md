@@ -1,4 +1,4 @@
-# VRK_Mage v7.3.0 (WoW Forever)
+# VRK_Mage v7.4.0 (WoW Forever)
 
 Complete 3-spec Mage addon suite (**Arcane**, **Fire**, **Frost**) built specifically for **World of Warcraft: Forever** (`1.60.x`, modern `12.0+` engine base).
 
@@ -9,6 +9,7 @@ Complete 3-spec Mage addon suite (**Arcane**, **Fire**, **Frost**) built specifi
 - **Resizable Auto-Reflow Control Center (`Options.lua`):** Left-sidebar navigation, segmented 4-pill spec switcher, live search with hit badge, pinned Quick-Launch dock, opacity slider, RAM readout, and drag-to-resize corner (`2/3/4` auto columns, persisted across reloads).
 - **Multi-Page AH Upgrade Scanner & `AHSuitePro.lua`:** Auto-pagination (`6` / `Deep 20` pages), server-side `UsableOnly` + `maxLevel`, Cloth + Jewelry + Weapons, random-suffix cache retry, real `17%` Dynamic Hit Cap (with `Precision` talent!), `FREE$` Vendor Shuffle detector, `★BiS` Wishlist alerts, `Low / Avg / Now` price stats, `Bloodvine 3pc` awareness, `NPC CHEAPER!` reagent guard, optional `Auctionator`/`TSM` market prices, **Budget Cart** (`Alt+Click`), **Pins** (`Ctrl+Click`), **Ignored Manager**, **My Auctions**, **CSV Export**, and **Guild Share**.
 - **Zygor-Style `Quick Sell` Tab (`AHQuickSell.lua`):** Docked next to `VRK Upgrades` in the Auction House — scans your backpack (skips Soulbound/Conjured/Quest/Wishlist), runs throttled live AH price lookups, shows net profit vs vendor (`-5% AH cut`), **`Post Next`** rapid-fire queue, **Skip / Restore (`×`, `Skips: N`)**, `NoGrey` filter, duration (`12h/24h/48h`), undercut (`Match/-1c/-1s/-5%`), search filter & mouse-wheel scrolling!
+- **AH Market Tools (`AHMarketTools.lua`):** 5-tab analytics window (`Deals/Spikes`, `Pot/Oil ROI`, `DE & Craft`, `Bulk Shop`, `DB Health`) using your real scanned AH price memory + `Prune 1-Sample` & `CSV Export`.
 - **3D Character Gear Planner (`CharGearPlanner.lua`):** Character-sheet style window (`VRK Gear` button on `C`) with rotating 3D model, rarity borders, `Src` filter (`ALL/DUNG/QUEST/CRAFT/AH`), `BiS Coverage %`, `Snapshot` button, recipes, enchants, and live AH prices.
 - **Lv 1–60 Gear Roadmap & Zygor-Style Step Tracker (`GearRoadmap.lua`):** Auto-detects current bracket, progress bar, `★HERE!` dungeon zone match, undo (`↺`), and 1-click AH search.
 - **Spec-Specific Macro Generator (`QoL.lua`):** Creates shared essentials + ONLY your active spec's macros (`Arcane` / `Fire` / `Frost`), plus `VRK_WaterFood` & `VRK_SlowFall`.

@@ -2329,7 +2329,11 @@ function Gear:InitAHPanel()
         local anchor = AuctionHouseFrame or AuctionFrame
         if anchor then
             self.ahPanel:ClearAllPoints()
-            self.ahPanel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+            if VRKMageDB and VRKMageDB.ahDockLeft then
+                self.ahPanel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -6, 0)
+            else
+                self.ahPanel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+            end
             if self.ahToggleBtn then
                 self.ahToggleBtn:ClearAllPoints()
                 self.ahToggleBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -24, 2)
