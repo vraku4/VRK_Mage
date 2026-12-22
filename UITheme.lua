@@ -121,6 +121,10 @@ function UI.SkinWindow(frame, titleText, subText, opts)
 
     local close = CreateFrame("Button", nil, hdr, "UIPanelCloseButton")
     close:SetSize(24, 24); close:SetPoint("RIGHT", -6, 0)
+    close:SetScript("OnClick", function() frame:Hide() end)
+    frame:HookScript("OnShow", function()
+        if frame.vrkHeader then frame.vrkHeader:Show() end
+    end)
     frame.vrkClose = close
     frame.vrkHeader = hdr
 

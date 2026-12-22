@@ -1735,6 +1735,8 @@ function Gear:TriggerAHBrowse(mode)
     ahRetryCount = 0
     ahPagesPulled = 0
     self._wishAlertedThisScan = false
+    self._triedUnfilteredBrowse = false
+    self._lastBrowseUsedClassFilter = false
     self:UpdateAHFilterHighlight()
     if not (C_AuctionHouse and C_AuctionHouse.SendBrowseQuery) then
         self:ScanAuctionHouse(true)
@@ -1743,17 +1745,13 @@ function Gear:TriggerAHBrowse(mode)
     local searchStr = ""
     local classFilters = nil
     local sorts = {}
+    -- IMPORTANT: Do NOT pass UsableOnly or maxLevel to SendBrowseQuery on WoW Forever —
+    -- Forever's AH server returns "No items found" when those filters combine with classFilters.
+    -- Our client-side ScanAuctionHouse() already enforces level, usability, slot & budget!
     local filters = {}
-    local onlyCurLv = (not VRKMageDB) or (VRKMageDB.gearAHOnlyUsableLevel ~= false)
-    local pLvl = NS.Readable(UnitLevel and UnitLevel("player")) or 60
-    local isCategory = (ahFilterMode == "POTS" or ahFilterMode == "ENCHANTS" or ahFilterMode == "PORTS")
 
     if Enum and Enum.AuctionHouseSortOrder then
         sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
-    end
-    -- Server-side UsableOnly filter when browsing gear at current level (denser results!)
-    if not isCategory and onlyCurLv and Enum and Enum.AuctionHouseFilter and Enum.AuctionHouseFilter.UsableOnly then
-        filters[#filters + 1] = Enum.AuctionHouseFilter.UsableOnly
     end
 
     if string.sub(ahFilterMode, 1, 5) == "SLOT:" then
@@ -1773,8 +1771,10 @@ function Gear:TriggerAHBrowse(mode)
     elseif ahFilterMode == "ENCHANTS" then
         searchStr = ""
         if Enum and Enum.ItemClass then
-            local enhClass = Enum.ItemClass.ItemEnhancement or Enum.ItemClass.Consumable
-            classFilters = { { classID = enhClass } }
+            classFilters = { { classID = Enum.ItemClass.Consumable } }
+            if Enum.ItemClass.ItemEnhancement then
+                classFilters[#classFilters + 1] = { classID = Enum.ItemClass.ItemEnhancement }
+            end
         end
         local _, specName = GetActiveAHGuide()
         NS.Print("|cff69ccf0[AH Advisor - " .. specName .. "]|r Scanning AH for |cffffd233Enchants / Oils|r <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
@@ -1799,13 +1799,14 @@ function Gear:TriggerAHBrowse(mode)
         searchString = searchStr,
         sorts = sorts,
         filters = filters,
-        itemClassFilters = classFilters,
     }
-    if not isCategory and onlyCurLv and type(pLvl) == "number" and pLvl > 0 and pLvl < 60 then
-        query.maxLevel = pLvl
+    if classFilters and #classFilters > 0 then
+        query.itemClassFilters = classFilters
+        self._lastBrowseUsedClassFilter = true
     end
     local ok = pcall(C_AuctionHouse.SendBrowseQuery, query)
     if not ok then
+        self._lastBrowseUsedClassFilter = false
         self:ScanAuctionHouse(true)
     end
 end
@@ -2052,6 +2053,21 @@ function Gear:ScanAuctionHouse(printSummary)
             pages = ahPagesPulled + 1,
             uncached = uncached,
         }
+    end
+
+    -- Auto-fallback: if a filtered class browse returned 0 items, retry cleanly without classFilters!
+    if totalSeen == 0 and ahOpen and self._lastBrowseUsedClassFilter and not self._triedUnfilteredBrowse and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then
+        self._triedUnfilteredBrowse = true
+        self._lastBrowseUsedClassFilter = false
+        local sorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.25, function()
+                if ahOpen then
+                    pcall(C_AuctionHouse.SendBrowseQuery, { searchString = "", sorts = sorts, filters = {} })
+                end
+            end)
+        end
+        return
     end
 
     -- Multi-page auto-fetch on modern C_AuctionHouse (pulls up to ahMaxAutoPages safely!)
