@@ -23,6 +23,7 @@ local scanDone = 0
 local ahOpen = false
 local scrollOffset = 0
 local searchQuery = ""
+local recentlyPosted = {} -- [itemID] = GetTime() when successfully posted (prevents Post All stalling on same item!)
 
 local DURATION_LABELS = { [1] = "12h", [2] = "24h", [3] = "48h" }
 local UNDERCUT_MODES = { "MATCH", "1C", "1S", "5PCT" }
@@ -449,8 +450,11 @@ function QS:PostRow(entry)
     local rankTag = PRICE_RANK_LABELS[rkMode] or "2nd"
     local loc = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot)
     if not loc or (C_Item and C_Item.DoesItemExist and not C_Item.DoesItemExist(loc)) then
+        entry.postedNow = true
+        if entry.itemID then recentlyPosted[entry.itemID] = (GetTime and GetTime()) or 0 end
+        self:UpdateUI()
         self:ScanBags()
-        return
+        return false
     end
 
     local ok = false
@@ -470,10 +474,18 @@ function QS:PostRow(entry)
         end
     end
 
-    if ok and C_Timer and C_Timer.After then
-        C_Timer.After(0.5, function() self:ScanBags() end)
-    elseif not ok then
-        NS.Print("|cffffaa33[Quick Sell]|r Post skipped (confirm item is on Auction House sell tab or try again).")
+    if ok then
+        -- Immediately mark as posted so the next rapid click advances straight to the NEXT item!
+        entry.postedNow = true
+        if entry.itemID then recentlyPosted[entry.itemID] = (GetTime and GetTime()) or 0 end
+        self:UpdateUI()
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.6, function() self:ScanBags() end)
+        end
+        return true
+    else
+        NS.Print("|cffffaa33[Quick Sell]|r Post skipped (confirm item is still in bags / AH ready).")
+        return false
     end
 end
 
@@ -491,8 +503,16 @@ function QS:ToggleSkip(entry)
     self:ScanBags()
 end
 
+local function IsRecentlyPosted(entry)
+    if not entry then return false end
+    if entry.postedNow then return true end
+    local t = entry.itemID and recentlyPosted[entry.itemID]
+    if t and GetTime and (GetTime() - t) < 8.0 then return true end
+    return false
+end
+
 -- Rapid-fire "Post All" queue (1 click = 1 item posted, Blizzard hardware-event safe!)
--- Respects current tab search filter, skips Skipped & VEND items, scans unscanned items first.
+-- Immediately advances past just-posted items so spamming never stalls on an empty bag slot.
 function QS:PostAllStep()
     if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
         NS.Print("|cffffaa33[Quick Sell]|r Open the Auction House first!")
@@ -502,13 +522,24 @@ function QS:PostAllStep()
     for i = 1, #bagItems do
         local e = bagItems[i]
         local matchSearch = (searchQuery == "" or string.find(string.lower(e.name or ""), searchQuery, 1, true))
-        if matchSearch and not e.skipped then
-            local pp = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond, e.ahThird)
-            if pp and pp > (e.sellPrice or 0) then
-                self:PostRow(e)
-                return
-            elseif not pp and not unscanned then
-                unscanned = e
+        if matchSearch and not e.skipped and not IsRecentlyPosted(e) then
+            -- Verify the item still exists in its bag slot before attempting to post!
+            local exists = true
+            if ItemLocation and ItemLocation.CreateFromBagAndSlot and C_Item and C_Item.DoesItemExist then
+                local loc = ItemLocation:CreateFromBagAndSlot(e.bag, e.slot)
+                if not loc or not C_Item.DoesItemExist(loc) then
+                    e.postedNow = true
+                    exists = false
+                end
+            end
+            if exists then
+                local pp = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond, e.ahThird)
+                if pp and pp > (e.sellPrice or 0) then
+                    self:PostRow(e)
+                    return
+                elseif not pp and not unscanned then
+                    unscanned = e
+                end
             end
         end
     end
@@ -533,7 +564,7 @@ function QS:UpdateUI()
         for i = 1, #bagItems do
             local e = bagItems[i]
             local matchSearch = (searchQuery == "" or string.find(string.lower(e.name or ""), searchQuery, 1, true))
-            if matchSearch and not e.skipped then
+            if matchSearch and not e.skipped and not IsRecentlyPosted(e) then
                 local pp = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond, e.ahThird)
                 if pp and pp > (e.sellPrice or 0) then readyCnt = readyCnt + 1
                 elseif not pp then unscCnt = unscCnt + 1 end
@@ -608,8 +639,11 @@ function QS:UpdateUI()
             local postP = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond, e.ahThird)
             local netPost = postP and math.floor(postP * 0.95) or 0
             local hasPrice = (postP ~= nil and e.ahMin ~= nil and e.ahMin > 0)
+            local isDone = IsRecentlyPosted(e)
             if e.skipped then
                 r.ahTxt:SetText("|cff888899Skipped|r")
+            elseif isDone then
+                r.ahTxt:SetText("|cff33ff99Posted|r")
             elseif e.scanningNow then
                 r.ahTxt:SetText("|cff69ccf0Scan...|r")
             elseif e.deVal and e.deVal > netPost and e.deVal > (e.sellPrice or 0) then
@@ -700,19 +734,28 @@ function QS:Init()
     self.toggleBtn = tabBtn
 
     -- Controls Row (Refresh | Scan Bag | Post Next | Dur | Cut)
-    local refBtn = UI.CreateFlatButton(f, 44, 22, "Refr", function() QS:ScanBags() end, false)
+    local refBtn = UI.CreateFlatButton(f, 44, 22, "Refr", function()
+        recentlyPosted = {}
+        QS:ScanBags()
+    end, false)
     refBtn:SetPoint("TOPLEFT", 12, -50)
     local scanBtn = UI.CreateFlatButton(f, 68, 22, "Scan AH", function() QS:StartLiveAHScan() end, true)
     scanBtn:SetPoint("LEFT", refBtn, "RIGHT", 4, 0)
     local nextBtn = UI.CreateFlatButton(f, 78, 22, "Post All", function() QS:PostAllStep() end, true)
+    nextBtn:SetBackdropColor(0.08, 0.30, 0.18, 0.98)
+    nextBtn:SetBackdropBorderColor(0.25, 0.95, 0.55, 1.0)
+    nextBtn:SetScript("OnLeave", function(sb)
+        sb:SetBackdropColor(0.08, 0.30, 0.18, 0.98)
+        sb:SetBackdropBorderColor(0.25, 0.95, 0.55, 1.0)
+        GameTooltip:Hide()
+    end)
     nextBtn:SetScript("OnEnter", function(sb)
         GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Post All (Safe Queue)")
-        GameTooltip:AddLine("Posts items in the current tab one by one using shortest duration (12h on modern AH) & your Ref tier (2nd/3rd/1st). Skips VENDOR & Skipped items.", 0.9, 0.9, 0.95, true)
-        GameTooltip:AddLine("|cff888899Blizzard requires 1 hardware click per auction posted — click rapidly to drain the queue (scans missing items automatically first!).|r", 0.78, 0.78, 0.88, true)
+        GameTooltip:SetText("Post All (Rapid-Fire Queue)")
+        GameTooltip:AddLine("Posts each unskipped item in this tab using shortest duration (12h on modern AH) & your Ref tier (2nd/3rd/1st). Skips VENDOR & already-posted items.", 0.9, 0.9, 0.95, true)
+        GameTooltip:AddLine("|cff888899Note: Blizzard's 12.0+ client blocks multi-post loops from 1 click ([ADDON_ACTION_FORBIDDEN]). Click rapidly to drain the queue!|r", 0.78, 0.78, 0.88, true)
         GameTooltip:Show()
     end)
-    nextBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     nextBtn:SetPoint("LEFT", scanBtn, "RIGHT", 4, 0)
     self.postAllBtn = nextBtn
     local durBtn = UI.CreateFlatButton(f, 66, 22, "Dur: 12h", function()
@@ -951,6 +994,7 @@ end
 function QS:OnAuctionHouseEvent(event, arg1)
     if event == "AUCTION_HOUSE_SHOW" then
         ahOpen = true
+        recentlyPosted = {}
         self:Init()
         local anchor = AuctionHouseFrame or AuctionFrame
         if anchor and self.toggleBtn then
