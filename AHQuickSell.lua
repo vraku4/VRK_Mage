@@ -232,8 +232,50 @@ function QS:ProcessNextScanItem()
     end
     self:UpdateUI()
     if C_Timer and C_Timer.After then
-        C_Timer.After(0.45, function()
+        C_Timer.After(0.65, function()
             if scanning then self:ProcessNextScanItem() end
+        end)
+    end
+end
+
+-- Live single-item AH scan (click any row or its "Scan" button — works even when AH is throttling bulk scans!)
+function QS:ScanSingleItem(entry)
+    if not entry or not entry.itemID then return end
+    if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+        NS.Print("|cffffaa33[Quick Sell]|r Open the Auction House first to scan prices!")
+        return
+    end
+    if not (C_AuctionHouse and C_AuctionHouse.SendSearchQuery) then
+        NS.Print("|cffffaa33[Quick Sell]|r Modern AH API unavailable.")
+        return
+    end
+    entry.scanningNow = true
+    self.pendingItem = entry
+    local key = { itemID = entry.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+    local sorts = {}
+    if Enum and Enum.AuctionHouseSortOrder then
+        sorts = { { sortOrder = entry.isCommodity and Enum.AuctionHouseSortOrder.Price or Enum.AuctionHouseSortOrder.Buyout, reverseSort = false } }
+    end
+    local ok = pcall(C_AuctionHouse.SendSearchQuery, key, sorts, false)
+    if not ok then
+        entry.scanningNow = false
+        self.pendingItem = nil
+        NS.Print("|cffffaa33[Quick Sell]|r AH query on cooldown — wait 1-2s and click " .. (entry.link or entry.name or "item") .. " again!")
+        self:UpdateUI()
+        return
+    end
+    NS.Print("|cff69ccf0[Quick Sell]|r Scanning " .. (entry.link or entry.name or "item") .. "...")
+    self:UpdateUI()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(2.0, function()
+            if entry.scanningNow then
+                entry.scanningNow = false
+                if QS.pendingItem == entry then QS.pendingItem = nil end
+                if not entry.ahMin then
+                    NS.Print("|cff888899[Quick Sell]|r No AH result for " .. (entry.link or entry.name or "item") .. " yet (0 listings or AH cooldown — click again).")
+                end
+                QS:UpdateUI()
+            end
         end)
     end
 end
@@ -244,6 +286,7 @@ function QS:OnSearchResultsUpdated(itemID)
         for i = 1, #bagItems do if bagItems[i].itemID == itemID then target = bagItems[i]; break end end
     end
     if not target then return end
+    target.scanningNow = false
 
     local firstPrice, secondPrice = nil, nil
     if target.isCommodity and C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
@@ -306,7 +349,7 @@ function QS:PostRow(entry)
     end
     local unitPrice = ComputePostPrice(entry.ahMin, entry.sellPrice, entry.ahSecond)
     if not unitPrice then
-        NS.Print("|cffffaa33[Quick Sell]|r " .. (entry.link or entry.name or "Item") .. " has no AH price yet — click |cff33ff99Scan AH|r first!")
+        self:ScanSingleItem(entry)
         return
     end
     local duration = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 1 -- 1 = shortest (12h on modern C_AuctionHouse)
@@ -423,24 +466,38 @@ function QS:UpdateUI()
             r.name:SetText(prefix .. e.link .. (e.qty > 1 and (" |cffaaaaaa x" .. e.qty .. "|r") or ""))
             local postP = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond)
             local netPost = postP and math.floor(postP * 0.95) or 0
+            local hasPrice = (postP ~= nil and e.ahMin ~= nil and e.ahMin > 0)
             if e.skipped then
                 r.ahTxt:SetText("|cff888899Skipped|r")
+            elseif e.scanningNow then
+                r.ahTxt:SetText("|cff69ccf0Scan...|r")
             elseif e.deVal and e.deVal > netPost and e.deVal > (e.sellPrice or 0) then
                 r.ahTxt:SetText("|cffcc66ffDE ~" .. Fmt(e.deVal) .. "|r")
-            elseif postP and e.ahMin and e.ahMin > 0 then
+            elseif hasPrice then
                 if e.sellPrice and e.sellPrice >= postP then
                     r.ahTxt:SetText("|cffffaa33VEND|r")
                 else
                     r.ahTxt:SetText((e.scannedLive and "|cff22ff66" or "|cff88bbff") .. Fmt(postP) .. "|r")
                 end
             else
-                r.ahTxt:SetText("|cff777788Scan AH|r")
+                r.ahTxt:SetText("|cff888899No price|r")
             end
             if r.skipBtn then
                 r.skipBtn:SetText(e.skipped and "↺" or "×")
             end
             if r.postBtn then
                 r.postBtn:SetShown(not e.skipped)
+                if e.scanningNow then
+                    r.postBtn:SetText("...")
+                    r.postBtn.isAccent = false
+                elseif hasPrice then
+                    r.postBtn:SetText("Post")
+                    r.postBtn.isAccent = true
+                else
+                    r.postBtn:SetText("Scan")
+                    r.postBtn.isAccent = false
+                end
+                if r.postBtn.SetActive then r.postBtn:SetActive(false) end
             end
             -- Subtle profit tint on row background
             if e.skipped then
@@ -629,13 +686,21 @@ function QS:Init()
         end)
         sBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r.skipBtn = sBtn
-        local pBtn = UI.CreateFlatButton(r, 46, 18, "Post", function() QS:PostRow(r.entry) end, true)
+        local pBtn = UI.CreateFlatButton(r, 46, 18, "Post", function()
+            if not r.entry then return end
+            local pp = ComputePostPrice(r.entry.ahMin, r.entry.sellPrice, r.entry.ahSecond)
+            if not pp then QS:ScanSingleItem(r.entry) else QS:PostRow(r.entry) end
+        end, true)
         pBtn:SetPoint("RIGHT", -3, 0)
         r.postBtn = pBtn
 
         r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         r:SetScript("OnClick", function(_, mBtn)
-            if mBtn == "RightButton" then QS:ToggleSkip(r.entry) end
+            if mBtn == "RightButton" then
+                QS:ToggleSkip(r.entry)
+            elseif mBtn == "LeftButton" and r.entry then
+                QS:ScanSingleItem(r.entry)
+            end
         end)
 
         r:SetScript("OnEnter", function(selfR)
@@ -649,7 +714,7 @@ function QS:Init()
                     local secondTxt = (e.ahSecond and e.ahSecond > 0) and Fmt(e.ahSecond) or Fmt(e.ahMin)
                     GameTooltip:AddLine("|cff88bbff1st (cheapest):|r " .. Fmt(e.ahMin) .. "  |  |cff33ff992nd tier:|r " .. secondTxt)
                 else
-                    GameTooltip:AddLine("|cffffaa33Not scanned yet — click 'Scan AH' first!|r")
+                    GameTooltip:AddLine("|cffffaa33Not scanned yet — Left-Click this row (or its 'Scan' button) to scan live!|r")
                 end
                 if unitPost then
                     local gross = unitPost * (e.qty or 1)
@@ -662,7 +727,7 @@ function QS:Init()
                 if e.deVal and e.deVal > 0 then
                     GameTooltip:AddLine("|cffcc66ffEst. DE EV:|r " .. Fmt(e.deVal) .. " |cff888899(" .. tostring(e.deMat or "") .. ")|r")
                 end
-                GameTooltip:AddLine("|cff888899Click × or Right-Click row to skip/restore.|r")
+                GameTooltip:AddLine("|cff888899LClick: Scan this item | × / RClick: Skip|r")
                 GameTooltip:Show()
             end
         end)
@@ -673,7 +738,7 @@ function QS:Init()
 
     local footTxt = f.vrkFooter:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     footTxt:SetPoint("LEFT", 10, 0)
-    footTxt:SetText("× / RClick = Skip")
+    footTxt:SetText("LClick = Scan | × / RClick = Skip")
 
     local greyBtn = UI.CreateFlatButton(f.vrkFooter, 58, 18, "NoGrey", function()
         VRKMageDB = VRKMageDB or {}
