@@ -209,6 +209,14 @@ function QS:StartLiveAHScan()
     self:ProcessNextScanItem()
 end
 
+local function MakeItemKeySafe(itemID)
+    if C_AuctionHouse and C_AuctionHouse.MakeItemKey then
+        local ok, k = pcall(C_AuctionHouse.MakeItemKey, itemID)
+        if ok and type(k) == "table" then return k end
+    end
+    return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+end
+
 function QS:ProcessNextScanItem()
     if not scanning or #scanQueue == 0 or not ahOpen then
         scanning = false
@@ -221,7 +229,7 @@ function QS:ProcessNextScanItem()
     local entry = table.remove(scanQueue, 1)
     scanDone = scanDone + 1
     self.pendingItem = entry
-    local key = { itemID = entry.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+    local key = entry.realItemKey or MakeItemKeySafe(entry.itemID)
     local sorts = {}
     if Enum and Enum.AuctionHouseSortOrder then
         sorts = { { sortOrder = entry.isCommodity and Enum.AuctionHouseSortOrder.Price or Enum.AuctionHouseSortOrder.Buyout, reverseSort = false } }
@@ -238,41 +246,94 @@ function QS:ProcessNextScanItem()
     end
 end
 
--- Live single-item AH scan (click any row or its "Scan" button — works even when AH is throttling bulk scans!)
+local function ScanPricePair(itemID, eventKey)
+    local firstPrice, secondPrice = nil, nil
+    local foundKind = nil
+    local function Record(p)
+        if type(p) ~= "number" or p <= 0 then return end
+        if not firstPrice or p < firstPrice then
+            if firstPrice and firstPrice > p then secondPrice = firstPrice end
+            firstPrice = p
+        elseif p > firstPrice and (not secondPrice or p < secondPrice) then
+            secondPrice = p
+        end
+    end
+
+    -- 1. Try Commodity results
+    if itemID and C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
+        local numRes = (C_AuctionHouse.GetNumCommoditySearchResults and NS.Readable(C_AuctionHouse.GetNumCommoditySearchResults(itemID))) or 0
+        if type(numRes) == "number" and numRes > 0 then
+            local maxCheck = math.min(30, numRes)
+            for idx = 1, maxCheck do
+                local okR, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, itemID, idx)
+                local p = okR and type(info) == "table" and NS.Readable(info.unitPrice) or nil
+                Record(p)
+            end
+            if firstPrice then foundKind = true end
+        end
+    end
+
+    -- 2. Try Item (non-commodity) results using exact eventKey if available!
+    if not firstPrice and C_AuctionHouse and C_AuctionHouse.GetItemSearchResultInfo then
+        local key = (type(eventKey) == "table" and eventKey) or (itemID and MakeItemKeySafe(itemID))
+        if key then
+            local numRes = (C_AuctionHouse.GetNumItemSearchResults and NS.Readable(C_AuctionHouse.GetNumItemSearchResults(key))) or 0
+            if type(numRes) == "number" and numRes > 0 then
+                local maxCheck = math.min(30, numRes)
+                for idx = 1, maxCheck do
+                    local okR, info = pcall(C_AuctionHouse.GetItemSearchResultInfo, key, idx)
+                    local p = okR and type(info) == "table" and NS.Readable(info.buyoutAmount) or nil
+                    Record(p)
+                end
+                if firstPrice then foundKind = false end
+            end
+        end
+    end
+
+    return firstPrice, secondPrice, foundKind
+end
+
+-- Live single-item AH scan (tries SendSearchQuery first, then auto-falls back to SendBrowseQuery by exact name!)
 function QS:ScanSingleItem(entry)
     if not entry or not entry.itemID then return end
     if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
         NS.Print("|cffffaa33[Quick Sell]|r Open the Auction House first to scan prices!")
         return
     end
-    if not (C_AuctionHouse and C_AuctionHouse.SendSearchQuery) then
-        NS.Print("|cffffaa33[Quick Sell]|r Modern AH API unavailable.")
-        return
-    end
     entry.scanningNow = true
+    entry._triedBrowseFallback = false
     self.pendingItem = entry
-    local key = { itemID = entry.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+    local key = entry.realItemKey or MakeItemKeySafe(entry.itemID)
     local sorts = {}
     if Enum and Enum.AuctionHouseSortOrder then
         sorts = { { sortOrder = entry.isCommodity and Enum.AuctionHouseSortOrder.Price or Enum.AuctionHouseSortOrder.Buyout, reverseSort = false } }
     end
-    local ok = pcall(C_AuctionHouse.SendSearchQuery, key, sorts, false)
-    if not ok then
-        entry.scanningNow = false
-        self.pendingItem = nil
-        NS.Print("|cffffaa33[Quick Sell]|r AH query on cooldown — wait 1-2s and click " .. (entry.link or entry.name or "item") .. " again!")
-        self:UpdateUI()
-        return
+    local sentSearch = false
+    if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then
+        sentSearch = pcall(C_AuctionHouse.SendSearchQuery, key, sorts, false)
+    end
+    if not sentSearch and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and entry.name then
+        entry._triedBrowseFallback = true
+        local bSorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
+        pcall(C_AuctionHouse.SendBrowseQuery, { searchString = entry.name, sorts = bSorts, filters = {} })
     end
     NS.Print("|cff69ccf0[Quick Sell]|r Scanning " .. (entry.link or entry.name or "item") .. "...")
     self:UpdateUI()
     if C_Timer and C_Timer.After then
-        C_Timer.After(2.0, function()
+        -- 1.1s fallback: if SendSearchQuery didn't answer (e.g. Pattern / Trade Good itemKey mismatch), run BrowseQuery by name!
+        C_Timer.After(1.1, function()
+            if entry.scanningNow and not entry._triedBrowseFallback and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and entry.name then
+                entry._triedBrowseFallback = true
+                local bSorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
+                pcall(C_AuctionHouse.SendBrowseQuery, { searchString = entry.name, sorts = bSorts, filters = {} })
+            end
+        end)
+        C_Timer.After(2.8, function()
             if entry.scanningNow then
                 entry.scanningNow = false
                 if QS.pendingItem == entry then QS.pendingItem = nil end
                 if not entry.ahMin then
-                    NS.Print("|cff888899[Quick Sell]|r No AH result for " .. (entry.link or entry.name or "item") .. " yet (0 listings or AH cooldown — click again).")
+                    NS.Print("|cff888899[Quick Sell]|r No AH result for " .. (entry.link or entry.name or "item") .. " (0 listings or AH cooldown — click again).")
                 end
                 QS:UpdateUI()
             end
@@ -280,58 +341,72 @@ function QS:ScanSingleItem(entry)
     end
 end
 
-function QS:OnSearchResultsUpdated(itemID)
-    local target = self.pendingItem
-    if not target and itemID then
-        for i = 1, #bagItems do if bagItems[i].itemID == itemID then target = bagItems[i]; break end end
+function QS:OnBrowseResultsUpdated()
+    if not (C_AuctionHouse and C_AuctionHouse.GetBrowseResults) then return end
+    local okR, results = pcall(C_AuctionHouse.GetBrowseResults)
+    if not okR or type(results) ~= "table" or #results == 0 then return end
+
+    local byID = {}
+    for i = 1, #bagItems do
+        local e = bagItems[i]
+        if e.itemID then byID[e.itemID] = e end
     end
+
+    local updatedAny = false
+    for i = 1, #results do
+        local r = results[i]
+        local key = r and r.itemKey
+        local iid = key and NS.Readable(key.itemID)
+        local minP = r and NS.Readable(r.minPrice)
+        local e = iid and byID[iid]
+        if e and key then
+            e.realItemKey = key
+            if type(minP) == "number" and minP > 0 and (not e.scannedLive or minP < (e.ahMin or 999999999)) then
+                e.ahMin = minP
+                if not e.ahSecond or e.ahSecond < minP then e.ahSecond = minP end
+                if VRKMageDB then
+                    VRKMageDB.ahPriceHistory = VRKMageDB.ahPriceHistory or {}
+                    VRKMageDB.ahPriceHistory[iid] = minP
+                end
+                updatedAny = true
+            end
+            -- If this matches the item the user clicked to scan, immediately fetch exact 1st + 2nd tier using the REAL server itemKey!
+            if self.pendingItem == e and e.scanningNow and C_AuctionHouse.SendSearchQuery then
+                local sorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = e.isCommodity and Enum.AuctionHouseSortOrder.Price or Enum.AuctionHouseSortOrder.Buyout, reverseSort = false } } or {}
+                pcall(C_AuctionHouse.SendSearchQuery, key, sorts, false)
+            end
+        end
+    end
+    if updatedAny then self:UpdateUI() end
+end
+
+function QS:OnSearchResultsUpdated(itemID, eventKey)
+    local target = nil
+    -- Always prefer exact itemID match first (captures manual searches on Blizzard AH too!)
+    if itemID then
+        for i = 1, #bagItems do
+            if bagItems[i].itemID == itemID then target = bagItems[i]; break end
+        end
+    end
+    if not target then target = self.pendingItem end
     if not target then return end
-    target.scanningNow = false
+    if type(eventKey) == "table" then target.realItemKey = eventKey end
 
-    local firstPrice, secondPrice = nil, nil
-    if target.isCommodity and C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
-        local numRes = (C_AuctionHouse.GetNumCommoditySearchResults and NS.Readable(C_AuctionHouse.GetNumCommoditySearchResults(target.itemID))) or 10
-        local maxCheck = math.min(30, math.max(1, tonumber(numRes) or 10))
-        for idx = 1, maxCheck do
-            local okR, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, target.itemID, idx)
-            local p = okR and type(info) == "table" and NS.Readable(info.unitPrice) or nil
-            if type(p) == "number" and p > 0 then
-                if not firstPrice or p < firstPrice then
-                    if firstPrice and firstPrice > p then secondPrice = firstPrice end
-                    firstPrice = p
-                elseif p > firstPrice and (not secondPrice or p < secondPrice) then
-                    secondPrice = p
-                end
-            end
-        end
-    elseif C_AuctionHouse and C_AuctionHouse.GetItemSearchResultInfo then
-        local key = { itemID = target.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
-        local numRes = (C_AuctionHouse.GetNumItemSearchResults and NS.Readable(C_AuctionHouse.GetNumItemSearchResults(key))) or 10
-        local maxCheck = math.min(30, math.max(1, tonumber(numRes) or 10))
-        for idx = 1, maxCheck do
-            local okR, info = pcall(C_AuctionHouse.GetItemSearchResultInfo, key, idx)
-            local p = okR and type(info) == "table" and NS.Readable(info.buyoutAmount) or nil
-            if type(p) == "number" and p > 0 then
-                if not firstPrice or p < firstPrice then
-                    if firstPrice and firstPrice > p then secondPrice = firstPrice end
-                    firstPrice = p
-                elseif p > firstPrice and (not secondPrice or p < secondPrice) then
-                    secondPrice = p
-                end
-            end
-        end
-    end
-
+    local firstPrice, secondPrice, foundIsComm = ScanPricePair(target.itemID, eventKey or target.realItemKey)
     if type(firstPrice) == "number" and firstPrice > 0 then
+        target.scanningNow = false
         target.ahMin = firstPrice
         target.ahSecond = secondPrice or firstPrice
         target.scannedLive = true
+        if foundIsComm ~= nil then target.isCommodity = foundIsComm end
         if VRKMageDB then
             VRKMageDB.ahPriceHistory = VRKMageDB.ahPriceHistory or {}
             VRKMageDB.ahPriceSecond = VRKMageDB.ahPriceSecond or {}
             VRKMageDB.ahPriceHistory[target.itemID] = firstPrice
             VRKMageDB.ahPriceSecond[target.itemID] = secondPrice or firstPrice
         end
+    elseif self.pendingItem == target then
+        target.scanningNow = false
     end
     self:UpdateUI()
 end
@@ -738,7 +813,7 @@ function QS:Init()
 
     local footTxt = f.vrkFooter:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     footTxt:SetPoint("LEFT", 10, 0)
-    footTxt:SetText("LClick = Scan | × / RClick = Skip")
+    footTxt:SetText("LClick: Scan | RClick: Skip")
 
     local greyBtn = UI.CreateFlatButton(f.vrkFooter, 58, 18, "NoGrey", function()
         VRKMageDB = VRKMageDB or {}
@@ -824,12 +899,14 @@ function QS:OnAuctionHouseEvent(event, arg1)
         scanning = false
         if self.frame then self.frame:Hide() end
         if self.toggleBtn then self.toggleBtn:Hide() end
+    elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
+        self:OnBrowseResultsUpdated()
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
-        self:OnSearchResultsUpdated(NS.Readable(arg1))
+        self:OnSearchResultsUpdated(NS.Readable(arg1), nil)
     elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
         local key = NS.Readable(arg1)
         local iid = type(key) == "table" and NS.Readable(key.itemID) or nil
-        self:OnSearchResultsUpdated(iid)
+        self:OnSearchResultsUpdated(iid, key)
     elseif event == "BAG_UPDATE_DELAYED" and ahOpen and self.frame and self.frame:IsShown() then
         self:ScanBags()
     end
