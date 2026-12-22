@@ -45,6 +45,10 @@ local DEFAULTS = {
     gearCharScore         = true,
     gearIgnoreEnchants    = false,
     gearCustomWishlist    = {},
+    gearAHScanEnabled     = true,
+    gearAHMaxPrice        = 5000, -- 50s default in copper
+    gearAHMaxSilver       = 50,   -- synced helper for Options slider
+    gearAHOnlyUsableLevel = true,
     customWeights         = {},
     announceKick          = false,
     announceSheep         = false,
@@ -82,6 +86,49 @@ local DEFAULTS = {
     muted                 = false,
     autoWaterReply        = false,
     autoAcceptFriendInvite = false,
+    autoAskWisdom         = false,
+    askWisdomChannel      = "WHISPER", -- "WHISPER", "PARTY"
+    -- v7.1.0 defaults (#1231-#1330)
+    showBuffReqBar        = false,
+    buffReqBarPos         = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 16, y = -280 },
+    showConjureStrip      = false,
+    conjureStripPos       = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 16, y = 178 },
+    showPullCheckBar      = false,
+    pullCheckPos          = { point = "TOP", relPoint = "TOP", x = 0, y = -18 },
+    autoThankBuffs        = false,
+    bowIgnoreList         = {},
+    reqTemplates          = {},
+    reagentProfile        = "DUNGEON",
+    vendingMode           = false,
+    showMoveInstantBar    = false,
+    moveInstantPos        = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 280 },
+    showWandBar           = false,
+    wandBarPos            = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 308 },
+    autoAdaptSecrets      = true,
+    showDETooltip         = true,
+    showPvPBar            = false,
+    pvpBarPos             = { point = "RIGHT", relPoint = "RIGHT", x = -16, y = 12 },
+    ibRingPos             = { point = "CENTER", relPoint = "CENTER", x = 0, y = 48 },
+    drBarPos              = { point = "RIGHT", relPoint = "RIGHT", x = -16, y = 40 },
+    lang                  = "en",
+    zenMode               = false,
+    clickThroughDecorative = false,
+    useStateOpacity       = false,
+    opacityCity           = 0.65,
+    opacityGroupOOC       = 0.85,
+    opacityCombat         = 1.0,
+    opacityDead           = 0.45,
+    mentorHints           = false,
+    autoProfileMap        = {},
+    inviteKeywords        = { "inv port", "inv water", "inv mage" },
+    raidSchedule          = "",
+    schemaVer             = 7,
+    -- v7.2.0 defaults (#1331-#1530)
+    afkFade               = false,
+    cleanCityHide         = false,
+    autoScreenshot        = false,
+    autoShowBGBar         = false,
+    dailyGoldGoal         = 50,
     namedProfiles         = {},
     analytics             = {},
     lastBannerVer         = "",
@@ -149,7 +196,7 @@ local DEFAULTS = {
     alertHeartbeat        = true,
     alertSounds           = {},
     oocFade               = false,
-    showCooldownStrip     = true,
+    showCooldownStrip     = false,
     combatOnlyCD          = false,
     cdShowExtra           = false,
     cdShowItems           = true,
@@ -375,6 +422,7 @@ function Core:OnSpecChanged(announce)
         NS.GearAdvisor:ClearCache()
         NS.GearAdvisor:UpdateBagArrows()
         NS.GearAdvisor:UpdateLootRollFrames(false)
+        NS.GearAdvisor:RefreshAHUI()
     end
     if NS.ArcaneHUD then
         NS.ArcaneHUD:RebuildCooldowns()
@@ -492,6 +540,8 @@ local KEY_PLAYER_BUFFS = {
     { key = "fingers of frost",  name = "Fingers of Frost",  ids = {} },
     { key = "brain freeze",      name = "Brain Freeze",      ids = {} },
     { key = "innervate",         name = "Innervate",         ids = { 29166 } },
+    { key = "blessing of wisdom", name = "Blessing of Wisdom", ids = { 19742, 19850, 19852, 19853, 19854, 25290 } },
+    { key = "greater blessing of wisdom", name = "Greater Blessing of Wisdom", ids = { 25894, 25918 } },
     { key = "mana tide",         name = "Mana Tide",         ids = { 16190 } },
     { key = "mana tide totem",   name = "Mana Tide Totem",   ids = {} },
     { key = "power infusion",    name = "Power Infusion",    ids = { 10060 } },
@@ -524,6 +574,7 @@ end
 local PERSISTENT_BUFF_KEYS = {
     ["frost armor"] = true, ["ice armor"] = true, ["mage armor"] = true, ["molten armor"] = true,
     ["arcane intellect"] = true, ["arcane brilliance"] = true, ["ice barrier"] = true,
+    ["blessing of wisdom"] = true, ["greater blessing of wisdom"] = true,
 }
 
 -- Single unified aura scan (buffs + debuffs + curses) with full secret-value safety
@@ -762,6 +813,7 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.CombatIntelPlus then NS.CombatIntelPlus:OnSlowTick(playerBuffs, targetDebuffs) end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnSlowTick() end
         if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:OnSlowTick() end
+        if NS.SocialAndWorldSuite and NS.SocialAndWorldSuite.OnSlowTick then NS.SocialAndWorldSuite:OnSlowTick(playerBuffs) end
         if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnSlowTick(playerBuffs) end
         if NS.ArcaneEconomyAndSpells then NS.ArcaneEconomyAndSpells:OnSlowTick(playerBuffs) end
         if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OnSlowTick(playerBuffs, playerDebuffs) end
@@ -771,8 +823,20 @@ tickFrame:SetScript("OnUpdate", function(_, elapsed)
         if NS.FrostMasteryPlus then NS.FrostMasteryPlus:OnSlowTick(playerBuffs, targetDebuffs) end
         if NS.FrostAoEAndEconomy then NS.FrostAoEAndEconomy:OnSlowTick(playerBuffs, playerDebuffs) end
         if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:OnSlowTick(playerBuffs) end
+        if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:OnSlowTick(playerBuffs, playerDebuffs) end
+        if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OnSlowTick() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnSlowTick() end
+        if NS.SpecDeepMasteryV2 then NS.SpecDeepMasteryV2:OnSlowTick(playerBuffs, targetDebuffs) end
+        if NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:OnSlowTick(playerBuffs) end
+        if NS.GearAndPvPV2 then NS.GearAndPvPV2:OnSlowTick() end
+    if NS.ForeverGuideSuite then NS.ForeverGuideSuite:OnSlowTick(playerBuffs, playerDebuffs, targetDebuffs) end
+        if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:OnSlowTick() end
+        if NS.ArchAndDevOpsV2 then NS.ArchAndDevOpsV2:OnSlowTick() end
         if NS.Engine then NS.Engine:UpdateActionBarGlow() end
     end
+    if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:RunScheduler(elapsed, playerBuffs, playerDebuffs, targetDebuffs) end
 end)
 
 -- Event dispatcher
@@ -794,7 +858,9 @@ local EVENTS = {
     "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID",
     "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING", "CHAT_MSG_ADDON",
     "CHAT_MSG_WHISPER", "READY_CHECK", "MERCHANT_SHOW", "BANKFRAME_OPENED",
-    "AUCTION_HOUSE_SHOW", "MAIL_SHOW", "CONFIRM_SUMMON", "UPDATE_BATTLEFIELD_STATUS",
+    "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
+    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_ITEM_LIST_UPDATE",
+    "MAIL_SHOW", "CONFIRM_SUMMON", "UPDATE_BATTLEFIELD_STATUS",
     "UNIT_SPELLCAST_FAILED", "GROUP_ROSTER_UPDATE",
     "TRADE_SHOW", "TRADE_CLOSED", "CHAT_MSG_LOOT", "PARTY_KILL",
     "GUILDBANKFRAME_OPENED", "DISPLAY_SIZE_CHANGED", "PLAYER_LOGOUT",
@@ -830,6 +896,7 @@ end
 
 evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     if NS.ConfigAndEnginePlus then NS.ConfigAndEnginePlus:CountEvent(event) end
+    if NS.ArchAndDevOpsV2 then NS.ArchAndDevOpsV2:RecordEvent(event, arg1) end
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         InitDB()
         NS.Procs:Init()
@@ -873,7 +940,40 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.FrostMasteryPlus then NS.FrostMasteryPlus:Init() end
         if NS.FrostAoEAndEconomy then NS.FrostAoEAndEconomy:Init() end
         if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:Init() end
-        NS.Options:Init()
+        if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:Init() end
+        if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:Init() end
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:Init() end
+        if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:Init() end
+        if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:Init() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:Init() end
+        if NS.SpecDeepMasteryV2 then NS.SpecDeepMasteryV2:Init() end
+        if NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:Init() end
+        if NS.GearAndPvPV2 then NS.GearAndPvPV2:Init() end
+    if NS.ForeverGuideSuite then NS.ForeverGuideSuite:Init() end
+    if VRKMageDB and not VRKMageDB.vrkDisableCDStripDone then
+        VRKMageDB.showCooldownStrip = false
+        VRKMageDB.vrkDisableCDStripDone = true
+    end
+    if NS.ForeverExpansion then NS.ForeverExpansion:Init() end
+    if NS.GearRoadmap then NS.GearRoadmap:Init() end
+    if NS.CharGearPlanner then NS.CharGearPlanner:Init(); NS.CharGearPlanner:AttachToCharacterFrame() end
+    if NS.GearAdvisor then C_Timer.After(4.0, function() NS.GearAdvisor:CheckLoginReagentStock() end) end
+        if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:Init() end
+        if NS.ArchAndDevOpsV2 then NS.ArchAndDevOpsV2:Init() end
+        -- #1324 Unified tiered tick scheduler registrations
+        if NS.RegisterTick then
+            NS.RegisterTick("combat_fast", 0.15, function(pb, _, td)
+                if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:UpdateWandBar() end
+            end)
+            NS.RegisterTick("hud_mid", 0.50, function(pb, pd, td)
+                if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:UpdateDRBar() end
+            end)
+            NS.RegisterTick("social_ooc", 1.00, function(pb)
+                if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:UpdateLDB() end
+            end)
+        end
+        -- #1322 Lazy UI init: Options builds on first /vrkmage open
+        if NS.Options and not NS.Options.Toggle then NS.Options:Init() end
         NS.DetectSpec()
         lastActiveSpec = NS.GetActiveSpec()
         local sm = NS.GetSpecMeta(lastActiveSpec)
@@ -899,6 +999,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.LevelingSuite then NS.LevelingSuite:OnBagUpdate() end
             if NS.DungeonRaid then NS.DungeonRaid:OnEnterZoneAdvisor() end
             if NS.PvP then NS.PvP:SeedPvPSession() end
+            if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:PrintWelcomeBanner() end
         end)
 
     elseif event == "SPELLS_CHANGED" then
@@ -926,6 +1027,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "GROUP_ROSTER_UPDATE" then
         if NS.DungeonRaid then NS.DungeonRaid:ApplySettings() end
+        if NS.SocialAndWorldSuite and NS.SocialAndWorldSuite.OnGroupRosterUpdate then NS.SocialAndWorldSuite:OnGroupRosterUpdate() end
 
     elseif event == "PLAYER_REGEN_ENABLED" then
         Core:ScanAuras()
@@ -947,6 +1049,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.FireMasteryPlus then NS.FireMasteryPlus:OnCombatEnd() end
         if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnCombatEnd() end
         if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OnCombatEnd() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnCombatEnd() end
         if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:FlushOOC() end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
@@ -966,6 +1069,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnCombatStart() end
         if NS.FrostMasteryPlus then NS.FrostMasteryPlus:OnCombatStart() end
         if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OnCombatStart() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnCombatStart() end
 
     elseif event == "PLAYER_TARGET_CHANGED" then
         Core:ScanTargetDebuffs()
@@ -973,6 +1077,16 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.Rotation then NS.Rotation:Evaluate(playerBuffs, playerDebuffs, targetDebuffs) end
         if NS.Encounters then NS.Encounters:OnTargetChanged() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnTargetChanged() end
+        if NS.GroupAndBuffSuite then
+            NS.GroupAndBuffSuite:CheckTargetTrashCC()
+            NS.GroupAndBuffSuite:CheckFocusSuggestion()
+            NS.GroupAndBuffSuite:CheckSkullTargetWarning()
+        end
+        if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnTargetChanged(targetDebuffs) end
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:CheckTargetHealerMark() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnTargetChanged() end
+        if NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:OnTargetChanged() end
+        if NS.GearAndPvPV2 then NS.GearAndPvPV2:OnTargetChanged() end
         if NS.LevelingSuite then NS.LevelingSuite:CheckTargetDanger() end
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:CheckKoSTarget("target") end
 
@@ -986,6 +1100,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         local u = NS.Readable(arg1)
         if u == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStart() end
+            if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnSpellCastStart() end
             local sn = NS.GetSpellInfoSafe(arg3)
             if type(sn) == "string" and NS.FireMasteryPlus then
                 NS.FireMasteryPlus:OnSpellStart(sn, playerBuffs)
@@ -1000,6 +1115,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_FAILED" then
         if NS.Readable(arg1) == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStop() end
+            if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnSpellCastEnd() end
             if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnChannelStop(true) end
         end
 
@@ -1007,6 +1123,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         local u = NS.Readable(arg1)
         if u == "player" then
             if NS.ChannelBar then NS.ChannelBar:OnCastStop() end
+            if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnSpellCastEnd() end
             if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnChannelStop(true) end
             -- Track lockout school if interrupted while casting (#78)
             local sName = NS.GetSpellInfoSafe(arg3)
@@ -1076,6 +1193,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 RecordIncomingHit(src, flag == "CRITICAL" and "Crit" or "Hit", dmg)
                 if NS.ArcaneMasteryPlus then NS.ArcaneMasteryPlus:OnIncomingHit() end
                 if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OnIncomingHit() end
+                if NS.GearAndPvPV2 then NS.GearAndPvPV2:OnIncomingAmbush() end
             end
         end
 
@@ -1112,8 +1230,18 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "BANKFRAME_OPENED" or event == "AUCTION_HOUSE_SHOW" or event == "MAIL_SHOW" or event == "GUILDBANKFRAME_OPENED" then
         if event == "MAIL_SHOW" and NS.GearAndEcoSuite then NS.GearAndEcoSuite:OnMailShow() end
+        if event == "AUCTION_HOUSE_SHOW" and NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:OnAuctionHouseShow() end
+        if event == "AUCTION_HOUSE_SHOW" and NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:OnAuctionHouseShow() end
         if NS.GearAdvisor then
-            C_Timer.After(0.25, function() NS.GearAdvisor:UpdateExtraWindowArrows(event) end)
+            C_Timer.After(0.25, function()
+                NS.GearAdvisor:UpdateExtraWindowArrows(event)
+                if event == "AUCTION_HOUSE_SHOW" then NS.GearAdvisor:OnAuctionHouseEvent(event) end
+            end)
+        end
+
+    elseif event == "AUCTION_HOUSE_CLOSED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" or event == "AUCTION_ITEM_LIST_UPDATE" then
+        if NS.GearAdvisor then
+            NS.GearAdvisor:OnAuctionHouseEvent(event)
         end
 
     elseif event == "MAIL_CLOSED" then
@@ -1131,11 +1259,16 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "PLAYER_LOGOUT" then
         if NS.ManaEconomy then NS.ManaEconomy:CheckConjuredNotice() end
+        if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:SaveReloadState() end
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:SaveCrossCharSnapshot() end
+        if NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:CheckLogoutRested() end
 
     elseif event == "PLAYER_LEVEL_UP" then
         if NS.EconomyAndTravel then NS.EconomyAndTravel:OnLevelUp(arg1) end
         if NS.LevelingSuite then NS.LevelingSuite:OnLevelUp(arg1) end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnLevelUp(arg1) end
+        if NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:OnLevelUp(arg1) end
+        if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:MaybeScreenshot("LevelUp") end
         if NS.GearAdvisor then
             NS.GearAdvisor:ClearCache()
             C_Timer.After(0.25, function() NS.GearAdvisor:UpdateBagArrows(); NS.GearAdvisor:UpdateLootRollFrames(false) end)
@@ -1155,12 +1288,15 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if event ~= "QUEST_PROGRESS" and NS.GearAdvisor then
             C_Timer.After(0.15, function() NS.GearAdvisor:UpdateQuestRewards() end)
         end
+        if event == "QUEST_COMPLETE" and NS.LevelingAndEcoV2 then NS.LevelingAndEcoV2:CheckQuestRewardVendorMax() end
 
     elseif event == "PLAYER_DEAD" then
         PrintDeathRecap()
         if NS.DungeonRaid then NS.DungeonRaid:RecordDeath() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnDeath() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnDeath() end
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:OnPlayerDeadInBG() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnPlayerDead() end
         if HasSoulstone and NS.Readable(HasSoulstone()) then
             NS.Print("|cff33ff99DON'T RELEASE! You have a SOULSTONE ready!|r")
             if NS.Alerts then NS.Alerts:ShowToast("|cff33ff99SOULSTONE READY — DON'T RELEASE!|r", 8) end
@@ -1200,27 +1336,46 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         end
 
     elseif event == "PARTY_INVITE_REQUEST" then
-        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnPartyInvite(arg1) end
+        if NS.SocialUXAndAccessV2 and NS.SocialUXAndAccessV2:IsInviteSpam(arg1) then
+            NS.Print("|cffffaa33[Invite Spam #1492]|r Ignored repeated invite from " .. tostring(NS.Readable(arg1) or "?"))
+        elseif NS.SocialAndWorldSuite then
+            NS.SocialAndWorldSuite:OnPartyInvite(arg1)
+        end
 
     elseif event == "UPDATE_BATTLEFIELD_STATUS" then
         if NS.PvP then NS.PvP:OnBattlefieldUpdate() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnBattlefieldUpdate() end
+        if NS.GearAndPvPV2 and GetBattlefieldStatus then
+            for bi = 1, 3 do
+                local okB, stB = pcall(GetBattlefieldStatus, bi)
+                if okB and NS.Readable(stB) == "confirm" then NS.GearAndPvPV2:OnBGQueuePop(); break end
+            end
+        end
 
     elseif event == "DUEL_REQUESTED" then
-        if NS.PvP then NS.PvP:OnDuelRequested(arg1) end
-        if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnDuelRequested(arg1) end
+        if NS.GroupAndBuffSuite and NS.GroupAndBuffSuite:ShouldDeclineDuelInVendMode() and CancelDuel then
+            pcall(CancelDuel)
+            NS.Print("|cffffaa33[Vend Mode #1247]|r Auto-declined duel from " .. tostring(NS.Readable(arg1) or "?"))
+        else
+            if NS.PvP then NS.PvP:OnDuelRequested(arg1) end
+            if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnDuelRequested(arg1) end
+            if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:ShowDuelCard(NS.Readable(arg1) or "Opponent") end
+        end
 
     elseif event == "CHAT_MSG_SYSTEM" then
         if NS.PvP then NS.PvP:OnSystemMessage(arg1) end
 
     elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
         if NS.DungeonRaid then NS.DungeonRaid:OnPlayerResurrected() end
+        if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:OnWipeRecover() end
 
     elseif event == "ZONE_CHANGED_NEW_AREA" then
         if NS.DungeonRaid then NS.DungeonRaid:OnEnterZoneAdvisor() end
         if NS.PvP then NS.PvP:ResetSpottedHealers() end
         if NS.PvPPlaybooks then NS.PvPPlaybooks:OnZoneChanged() end
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnZoneChanged() end
+        if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnZoneChanged() end
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBossProtForZone(false) end
         if NS.ScrollHelper then NS.ScrollHelper:Refresh() end
         if NS.LevelingSuite then NS.LevelingSuite:OnBagUpdate() end
         if NS.Encounters and IsInInstance then
@@ -1276,6 +1431,9 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                 if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OnSpellCast(low, playerBuffs) end
                 if NS.FrostMasteryPlus then NS.FrostMasteryPlus:OnSpellCast(low, playerBuffs, targetDebuffs) end
                 if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OnSpellCast(low, playerBuffs, targetDebuffs) end
+                if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnSpellCast(low) end
+                if NS.SpecDeepMasteryV2 then NS.SpecDeepMasteryV2:OnSpellCast(low, playerBuffs, targetDebuffs) end
+                if NS.GearAndPvPV2 then NS.GearAndPvPV2:OnSpellCast(low) end
 
                 if string.find(low, "counterspell", 1, true) then
                     lastCSCastTime = GetTime()
@@ -1287,25 +1445,32 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
                         lastCSTargetSpell = NS.GetUnitCastSafe(u)
                     end
                 elseif string.find(low, "polymorph", 1, true) then
+                    if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:RecordDR("poly") end
                     local tUnit = (UnitExists("mouseover") and UnitCanAttack("player", "mouseover") and "mouseover")
                                or (UnitExists("focus") and UnitCanAttack("player", "focus") and "focus")
                                or "target"
                     local tName = UnitExists(tUnit) and NS.Readable(UnitName(tUnit)) or "Target"
                     lastPolyTargetUnit = tUnit
                     lastPolyTargetGUID = UnitExists(tUnit) and (UnitGUID and NS.Readable(UnitGUID(tUnit))) or nil
-                    NS.Alerts:OnPolymorphCast(tName, tUnit == "focus")
+                    if NS.Alerts then NS.Alerts:OnPolymorphCast(tName, tUnit == "focus") end
+                    if NS.RaidEncountersV2 then NS.RaidEncountersV2:RecordSheepTarget(tName) end
                     if NS.DungeonRaid then NS.DungeonRaid:TryMarkSheepTarget(tUnit) end
                     if NS.PvP then NS.PvP:OnPolymorphPlayerTarget(tUnit) end
                     if NS.GroupPulseAndPvP then NS.GroupPulseAndPvP:OnPolymorphApplied(lastPolyTargetGUID, tName) end
                 elseif string.find(low, "frost nova", 1, true) then
                     if NS.PvP then NS.PvP:OnFrostNovaCast() end
+                    if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:RecordDR("root") end
+                elseif low == "shoot" then
+                    if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:OnWandShoot() end
                 elseif string.find(low, "remove lesser curse", 1, true) then
                     if NS.DungeonRaid and NS.DungeonRaid.RecordDecurse then NS.DungeonRaid:RecordDecurse() end
                 elseif string.find(low, "portal:", 1, true) then
                     if NS.PortalBar then NS.PortalBar:OnPortalCast(sName) end
                     if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnPortalCast(sName) end
+                    if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:SendSyncV2("PORT", sName) end
                 elseif string.find(low, "comprehend scroll", 1, true) and NS.ScrollHelper then
                     NS.ScrollHelper:OnDecipherSuccess()
+                    if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:RecordScrollLocation(NS.ScrollHelper.currentName) end
                 elseif low == "study" and NS.ScrollAndDiag then
                     NS.ScrollAndDiag:OnStudyCast()
                 end
@@ -1315,7 +1480,10 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
             local u = NS.Readable(arg1)
             if (u == "target" or u == "focus") and NS.SocialAndWorldSuite then
                 local sn = NS.GetSpellInfoSafe(arg3)
-                if type(sn) == "string" then NS.SocialAndWorldSuite:RecordEnemyCast(u, sn) end
+                if type(sn) == "string" then
+                    NS.SocialAndWorldSuite:RecordEnemyCast(u, sn)
+                    if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:RecordEnemySpell(u, sn) end
+                end
             end
         end
 
@@ -1327,6 +1495,8 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 
     elseif event == "READY_CHECK" then
         if NS.DungeonRaid then NS.DungeonRaid:OnReadyCheck(playerBuffs) end
+        if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OnReadyCheck(playerBuffs) end
+        if NS.GearAdvisor then NS.GearAdvisor:CheckPullBuffs(playerBuffs, false) end
 
     elseif event == "CHAT_MSG_ADDON" then
         if NS.DungeonRaid then NS.DungeonRaid:OnAddonMessage(arg1, arg2) end
@@ -1334,6 +1504,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnAddonMessage(arg1, arg2, arg4) end
         if NS.FireMasteryPlus then NS.FireMasteryPlus:OnAddonMessage(arg1, arg2) end
         if NS.FrostMasteryPlus then NS.FrostMasteryPlus:OnAddonMessage(arg1, arg2) end
+        if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OnAddonMessage(arg1, arg2, arg4) end
 
     elseif event == "CHAT_MSG_RAID" or event == "CHAT_MSG_RAID_LEADER" or event == "CHAT_MSG_RAID_WARNING" then
         if NS.DungeonRaid then NS.DungeonRaid:OnChatPullCheck(arg1) end
@@ -1343,7 +1514,14 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if event == "CHAT_MSG_WHISPER" then
             if NS.ExtrasUI then NS.ExtrasUI:RecordShopWhisper(NS.Readable(arg2), NS.Readable(arg1)) end
             if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnWhisper(arg2, arg1) end
+            if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OnChatKeywordCheck(arg2, arg1) end
+            if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:RecordWhisper(arg2, arg1) end
+            if NS.GroupAndBuffSuite then
+                local wLow = string.lower(NS.Readable(arg1) or "")
+                if string.find(wLow, "port", 1, true) then NS.GroupAndBuffSuite:RecordCustomer(NS.Readable(arg2), "Portal") end
+            end
         end
+        if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:CheckAFKChatPing(arg1) end
         if event ~= "CHAT_MSG_WHISPER" and NS.DungeonRaid then
             NS.DungeonRaid:OnChatPullCheck(arg1)
         end
@@ -1409,6 +1587,8 @@ SlashCmdList["VRKMAGE"] = function(msg)
 
     if cmd == "" or cmd == "config" or cmd == "options" then
         NS.Options:Toggle()
+    elseif NS.COMMANDS and NS.COMMANDS[cmd] then
+        NS.COMMANDS[cmd](arg)
     elseif cmd == "selftest" then
         Core:RunSelfTest()
     elseif cmd == "test" then
@@ -1447,6 +1627,62 @@ SlashCmdList["VRKMAGE"] = function(msg)
         NS.Print("Rotation mode: " .. (VRKMageDB.rotAoE and "|cffffcc33AoE|r" or "|cff69ccf0Single-Target (ST)|r"))
     elseif cmd == "gear" then
         if NS.GearAdvisor then NS.GearAdvisor:PrintGearAudit() end
+    elseif cmd == "ah" then
+        if NS.GearAdvisor then NS.GearAdvisor:PrintAHUpgrades() end
+    elseif cmd == "ahscan" then
+        if NS.GearAdvisor then
+            NS.GearAdvisor:ScanAuctionHouse(true)
+        end
+    elseif cmd == "ahspec" then
+        if NS.GearAdvisor then
+            NS.GearAdvisor:PrintAHSpecGuide()
+        end
+    elseif cmd == "prepbuffs" then
+        if NS.GearAdvisor then
+            NS.GearAdvisor:CheckPullBuffs(playerBuffs, true)
+        end
+    elseif cmd == "ahignore" then
+        if string.lower(arg or "") == "reset" then
+            if VRKMageDB then VRKMageDB.ahIgnoreList = {} end
+            NS.Print("AH Ignore list cleared.")
+            if NS.GearAdvisor then NS.GearAdvisor:ScanAuctionHouse(false) end
+        else
+            local cnt = 0
+            if VRKMageDB and VRKMageDB.ahIgnoreList then for _ in pairs(VRKMageDB.ahIgnoreList) do cnt = cnt + 1 end end
+            NS.Print("AH Ignored items: " .. cnt .. " (clear: /vrkmage ahignore reset | Right-Click any AH row to ignore)")
+        end
+    elseif cmd == "arcanemath" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintArcaneMath() end
+    elseif cmd == "apmacro" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBurstMacro() end
+    elseif cmd == "runecheck" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintRuneVsPotAdvisor() end
+    elseif cmd == "bossprot" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBossProtForZone(true) end
+    elseif cmd == "conscost" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintConsumableCost(string.lower(arg or "") == "reset") end
+    elseif cmd == "pill" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:ToggleStatusPill() end
+    elseif cmd == "codex" or cmd == "macros" then
+        if NS.ForeverExpansion then
+            NS.ForeverExpansion:ToggleCodex(cmd == "macros" and "MACRO" or (arg ~= "" and arg or nil))
+        end
+    elseif cmd == "roadmap" then
+        if NS.GearRoadmap then NS.GearRoadmap:Toggle() end
+    elseif cmd == "planner" then
+        if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end
+    elseif cmd == "pvpcard" then
+        if NS.ForeverExpansion then NS.ForeverExpansion:PrintPvPCard(arg) end
+    elseif cmd == "guide40" then
+        if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintGuideStatus() end
+    elseif cmd == "ahmax" then
+        if NS.GearAdvisor then
+            if arg and arg ~= "" then
+                NS.GearAdvisor:SetAHMaxPriceFromText(arg)
+            else
+                NS.Print("AH Upgrade Max Budget: |cffffd233" .. NS.GearAdvisor:FormatPrice(NS.GearAdvisor:GetAHMaxPriceCopper()) .. "|r (Usage: /vrkmage ahmax 50s | 1g50s | 2g)")
+            end
+        end
     elseif cmd == "bis" or cmd == "wishlist" then
         local sub, idStr = string.match(arg or "", "^(%S*)%s*(.*)$")
         sub = string.lower(sub or "")
@@ -1622,6 +1858,48 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "portlog" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintPortLog() end
     elseif cmd == "readyline" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintReadyLine() end
     elseif cmd == "enemycds" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:PrintEnemyCDs() end
+    elseif cmd == "wisdom" or cmd == "bow" then if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:HandleWisdomCommand(arg) end
+    -- v7.1.0 commands (#1231-#1330)
+    elseif cmd == "tpl" then
+        local k, v = string.match(arg or "", "^(%S*)%s*(.*)$")
+        if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:SetTemplate(k, v) end
+    elseif cmd == "blessplan" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:PrintBlessingPlan() end
+    elseif cmd == "salv" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:RequestSalvation() end
+    elseif cmd == "bop" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:RequestPaladinSave("bop") end
+    elseif cmd == "freedom" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:RequestPaladinSave("freedom") end
+    elseif cmd == "watermatrix" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:PrintWaterMatrix() end
+    elseif cmd == "customers" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:PrintCustomers() end
+    elseif cmd == "followup" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:FollowUpCustomer(arg) end
+    elseif cmd == "reagentprof" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:ApplyReagentProfile(arg) end
+    elseif cmd == "vendmode" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:ToggleVendMode(arg == "on" and true or (arg == "off" and false or nil)) end
+    elseif cmd == "polyassign" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:BroadcastPolyAssign() end
+    elseif cmd == "rlstatus" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:SendRaidLeadStatus() end
+    elseif cmd == "manabreak" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:PrintManaBreakETA() end
+    elseif cmd == "resetinst" then if NS.GroupAndBuffSuite then NS.GroupAndBuffSuite:SafeResetInstances() end
+    elseif cmd == "downrank" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:PrintDownrankAdvice() end
+    elseif cmd == "sqwtrain" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:PrintSQWTrainer() end
+    elseif cmd == "scrollmissing" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:PrintMissingScrolls() end
+    elseif cmd == "discover" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:DiscoverUnknownSpells() end
+    elseif cmd == "apidiff" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:PrintAPIDiff() end
+    elseif cmd == "customproc" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:ManageCustomProcs(arg) end
+    elseif cmd == "talentsnap" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:ManageTalentSnaps(arg) end
+    elseif cmd == "bardrift" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:ScanActionBarDrift() end
+    elseif cmd == "waypoint" then if NS.CombatAndForeverSuite then NS.CombatAndForeverSuite:SetWaypoint(arg) end
+    elseif cmd == "enchantroi" then if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:PrintEnchantROI() end
+    elseif cmd == "craftprofit" then if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:PrintCraftProfit() end
+    elseif cmd == "buyprof" then
+        local m, g = string.match(arg or "", "^(%S*)%s*(%d*)$")
+        if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:ApplyBuyProfile(m, g) end
+    elseif cmd == "crosschar" then if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:PrintCrossChar() end
+    elseif cmd == "containers" then if NS.GearPvPEcoSuite then NS.GearPvPEcoSuite:PrintContainers() end
+    elseif cmd == "zen" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:ToggleZenMode() end
+    elseif cmd == "find" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OpenCommandPalette(arg) end
+    elseif cmd == "lang" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:SetLang(arg) end
+    elseif cmd == "recap" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:PrintSessionRecap(string.lower(arg or "") == "party") end
+    elseif cmd == "raidsched" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:ManageRaidSched(arg) end
+    elseif cmd == "mentor" then if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:ToggleMentorHints() end
+    elseif cmd == "doctor" then if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:RunDoctor() end
+    elseif cmd == "profiler" then if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:PrintProfiler() end
     elseif cmd == "profile" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:ManageProfiles(arg) end
     elseif cmd == "pdiff" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:PrintProfileDiff(arg) end
     elseif cmd == "auditpos" then if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:AuditPositions() end

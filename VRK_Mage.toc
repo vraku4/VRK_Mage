@@ -1,8 +1,8 @@
 ## Interface: 16001, 16002, 16003, 16100
 ## Title: |cff69ccf0VRK|r |cffff80ffMage|r
-## Notes: Complete WoW Forever 3-Spec Mage Suite v7.0.1 (#1-#1230): Full Arcane + Fire + Frost Mastery Trilogy, CombatIntelPlus, SessionAnalytics, MacroAndPrepSuite, SocialAndWorldSuite & UXPolishAndDevSuite.
+## Notes: Complete WoW Forever 3-Spec Mage Suite v7.2.0 (#1-#1530): Arcane + Fire + Frost Trilogy, Group/Buff/Water/Dungeon v2, RaidEncountersV2, SpecDeepMasteryV2, LevelingAndEcoV2, GearAndPvPV2, SocialUXAndAccessV2 & ArchAndDevOpsV2.
 ## Author: VRK
-## Version: 7.0.1
+## Version: 7.2.0
 ## SavedVariables: VRKMageDB
 
 Utils.lua
@@ -11,6 +11,8 @@ ArcaneHUD.lua
 ChannelBar.lua
 Rotation.lua
 GearAdvisor.lua
+GearRoadmap.lua
+CharGearPlanner.lua
 QoL.lua
 ScrollHelper.lua
 DungeonRaid.lua
@@ -44,6 +46,19 @@ FireUtilityAndUI.lua
 FrostMasteryPlus.lua
 FrostAoEAndEconomy.lua
 FrostUtilityAndUI.lua
+GroupAndBuffSuite.lua
+CombatAndForeverSuite.lua
+GearPvPEcoSuite.lua
+UXLocaleAndEcoSuite.lua
+DevDoctorAndScheduler.lua
+ForeverGuideSuite.lua
+ForeverExpansion.lua
+RaidEncountersV2.lua
+SpecDeepMasteryV2.lua
+LevelingAndEcoV2.lua
+GearAndPvPV2.lua
+SocialUXAndAccessV2.lua
+ArchAndDevOpsV2.lua
 ExtrasUI.lua
 Alerts.lua
 PortalBar.lua

@@ -32,6 +32,8 @@ local CHANGELOG = {
     ["6.9.0"] = "v6.9.0: Added 60 Fire Mage upgrades (#1111-#1170) across FireMasteryPlus, FireAoEAndEconomy & FireUtilityAndUI! Type /vrkmage fire or /vrkmage firecheck.",
     ["7.0.0"] = "v7.0.0: Added 60 Frost Mage upgrades (#1171-#1230) — Full 3-Spec Trilogy COMPLETE! Type /vrkmage frost, /vrkmage frostcheck or /vrkmage trilogy.",
     ["7.0.1"] = "v7.0.1: Audit pass — eliminated default HUD overlaps, hardened secret-safe combat checks (NS.CheckCloseRangeSafe, UnitIsUnit pcall) & expanded /vrkmage auditpos.",
+    ["7.1.0"] = "v7.1.0: Added 100 upgrades (#1231-#1330) across GroupAndBuffSuite, CombatAndForeverSuite, GearPvPEcoSuite, UXLocaleAndEcoSuite, DevDoctorAndScheduler, 10-tab Options GUI, VRK_Paladin silent handshake & external tools/!",
+    ["7.2.0"] = "v7.2.0: Added 200 upgrades (#1331-#1530) across RaidEncountersV2, SpecDeepMasteryV2, LevelingAndEcoV2, GearAndPvPV2, SocialUXAndAccessV2, ArchAndDevOpsV2, NS.COMMANDS hash router, Minimap flyout & CI/release scripts!",
 }
 
 -- #568 Safe Error Boundary with rate limit & #615 ring-buffer (last 10 errors)
@@ -342,7 +344,7 @@ function ENG:PrintHelp(topic)
     elseif topic == "pvp" then
         NS.Print("PvP Cmds: pvp | duels [reset] | matchup <class> | kos [add/remove name]")
     elseif topic == "raid" then
-        NS.Print("Raid Cmds: pull [s] | break [m] | raidlog | raidcheck | innervate | decurses | runs | shoplist | keys | attune | spots | grind | tips")
+        NS.Print("Raid Cmds: pull [s] | break [m] | raidlog | raidcheck | innervate | wisdom [on|off|whisper|party] | decurses | runs | shoplist | keys | attune | spots | grind | tips")
     else
         NS.Print("Topics: /vrkmage help gear | pvp | raid | Tools: tools | diag | diagbundle | bench | compact | fixpos | gearsum | cmp | grouppulse | aicheck | polydr | escapekit | magefriends | mark | level | telemetry | eco | preset | clean")
     end

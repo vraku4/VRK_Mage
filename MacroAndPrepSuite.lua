@@ -254,17 +254,18 @@ function MP:PrintEnchantAudit()
     end
 end
 
--- #999 Hit-Cap & Talent-Adjusted Planner (Classic Lv60 rules)
+-- #999 Hit-Cap & Talent-Adjusted Planner (WoW Forever: 17% boss cap, no 1% baseline miss)
 function MP:PrintHitCapPlan()
     local ep = NS.GetTalentRankByName("Elemental Precision") -- 2% per rank (Frost/Fire)
     local af = NS.GetTalentRankByName("Arcane Focus")        -- 2% per rank (Arcane)
+    local pr = NS.GetTalentRankByName("Precision")           -- 2% per rank (WoW Forever)
     local spec = NS.GetActiveSpec()
-    local talentHit = (spec == "ARCANE") and (af * 2) or (ep * 2)
-    local raidNeed = math.max(0, 16 - talentHit)
+    local talentHit = (pr > 0) and (pr * 2) or ((spec == "ARCANE") and (af * 2) or (ep * 2))
+    local raidNeed = math.max(0, 17 - talentHit)
     local dungNeed = math.max(0, 6 - talentHit)
-    NS.Print(string.format("|cffc084ff=== Hit-Cap Planner (%s) ===|r Talent Hit: %d%% (EP:%d, AF:%d)", spec, talentHit, ep, af))
-    NS.Print(string.format("  Raid Boss (Lv63, 16%% base): need |cff33ff99%d%%|r from gear", raidNeed))
-    NS.Print(string.format("  Dungeon Boss (Lv62, 6%% base): need |cff33ff99%d%%|r from gear", dungNeed))
+    NS.Print(string.format("|cffc084ff=== Hit-Cap Planner (%s — WoW Forever) ===|r Talent Hit: %d%% (Prec:%d, EP:%d, AF:%d)", spec, talentHit, pr, ep, af))
+    NS.Print(string.format("  Raid Boss (Lv63, 17%% cap): need |cff33ff99%d%%|r from gear", raidNeed))
+    NS.Print(string.format("  Dungeon Boss (Lv62, 6%% cap): need |cff33ff99%d%%|r from gear", dungNeed))
 end
 
 -- #1000 Resistance Gear Readiness Checker
@@ -338,13 +339,18 @@ function MP:PrintProfStock()
     NS.Print("|cff69ccf0Profession Stock:|r " .. (#parts > 0 and table.concat(parts, " | ") or "(empty)"))
 end
 
--- #1006 Group Buff-Sync Coverage Check
+-- #1006 / #1232 Group Buff-Sync Coverage Check (AI/Fort/MotW/ShadowP/BoW/BoK/Salv/Spirit/PI)
 function MP:PrintGroupBuffSync()
     local tracked = {
         { name = "AI/Bril", keys = { "Arcane Brilliance", "Arcane Intellect" } },
         { name = "Fort",    keys = { "Prayer of Fortitude", "Power Word: Fortitude" } },
         { name = "MotW",    keys = { "Gift of the Wild", "Mark of the Wild" } },
         { name = "ShadowP", keys = { "Prayer of Shadow Protection", "Shadow Protection" } },
+        { name = "BoW",     keys = { "Greater Blessing of Wisdom", "Blessing of Wisdom" } },
+        { name = "BoK",     keys = { "Greater Blessing of Kings", "Blessing of Kings" } },
+        { name = "Salv",    keys = { "Greater Blessing of Salvation", "Blessing of Salvation" } },
+        { name = "Spirit",  keys = { "Prayer of Spirit", "Divine Spirit" } },
+        { name = "PI",      keys = { "Power Infusion" } },
     }
     local units = { "player" }
     if IsInGroup and IsInGroup() then
@@ -352,8 +358,11 @@ function MP:PrintGroupBuffSync()
         local pfx = isR and "raid" or "party"
         local maxU = isR and 40 or 4
         for i = 1, maxU do
-            if UnitExists(pfx .. i) and not UnitIsDeadOrGhost(pfx .. i) then
-                units[#units + 1] = pfx .. i
+            local u = pfx .. i
+            local okE, ex = pcall(UnitExists, u)
+            local okD, dead = pcall(UnitIsDeadOrGhost, u)
+            if okE and NS.Readable(ex) == true and not (okD and NS.Readable(dead) == true) then
+                units[#units + 1] = u
             end
         end
     end
@@ -366,11 +375,23 @@ function MP:PrintGroupBuffSync()
                     local ok, a = pcall(C_UnitAuras.GetAuraDataBySpellName, u, sp, "HELPFUL")
                     if ok and a ~= nil then have = have + 1; break end
                 end
+            elseif UnitBuff then
+                for idx = 1, 40 do
+                    local ok, bn = pcall(UnitBuff, u, idx)
+                    bn = ok and NS.Readable(bn) or nil
+                    if type(bn) ~= "string" then break end
+                    local low = string.lower(bn)
+                    local hit = false
+                    for _, sp in ipairs(tr.keys) do
+                        if low == string.lower(sp) then hit = true; break end
+                    end
+                    if hit then have = have + 1; break end
+                end
             end
         end
         parts[#parts + 1] = string.format("%s %d/%d", tr.name, have, #units)
     end
-    NS.Print("|cff69ccf0Group Buff Sync:|r " .. table.concat(parts, " | "))
+    NS.Print("|cff69ccf0Group Buff Sync (#1232):|r " .. table.concat(parts, " | "))
 end
 
 -- #1009 Mail Prep Helper (incl. slow 2H STR/STA Paladin candidates for Vraku Pala!)

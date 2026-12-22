@@ -163,13 +163,13 @@ function Options:Init()
     end)
     self.btnSpec = btnSpec
 
-    -- 7 Tabs
-    local tabNames = { "Procs", "Rotation", "HUD & Bars", "Alerts", "Gear & BiS", "Group/PvP", "v6 Suite" }
+    -- #1301 Reorganized 10-Tab GUI (Procs, Rot, HUD, Alerts, Gear, Group, Arcane, Fire, Frost, Dev/v7.1)
+    local tabNames = { "Procs", "Rot", "HUD", "Alerts", "Gear", "Group", "Arcane", "Fire", "Frost", "Dev" }
     self.tabButtons, self.pages, self.scrollContents = {}, {}, {}
-    local tabW = 67
+    local tabW = 47
     for i, tName in ipairs(tabNames) do
         local tb = CreateFrame("Button", nil, f, "BackdropTemplate")
-        tb:SetSize(tabW, 24); tb:SetPoint("TOPLEFT", 16 + (i - 1) * (tabW + 4.8), -66)
+        tb:SetSize(tabW, 24); tb:SetPoint("TOPLEFT", 16 + (i - 1) * (tabW + 3.1), -66)
         tb:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
         local lbl = tb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lbl:SetPoint("CENTER"); lbl:SetText(tName); tb.label = lbl
         tb:SetScript("OnClick", function() Options:SelectTab(i) end)
@@ -319,7 +319,21 @@ function Options:Init()
         { "Merchant Upgrade Arrows","Green arrow on vendor gear upgrades",       "gearMerchantArrows" },
         { "Character Sheet Score",  "Total VRK score on PaperDoll frame",        "gearCharScore" },
         { "Ignore Enchants Compare","Skip enchant green line when scoring",      "gearIgnoreEnchants", ApplyAll },
+        { "AH Upgrade Advisor",     "Highlight & list AH upgrades within budget","gearAHScanEnabled", function() if NS.GearAdvisor then NS.GearAdvisor:RefreshAHUI() end end },
+        { "AH: Only Current Level", "Only suggest AH items you can equip now",   "gearAHOnlyUsableLevel", function() if NS.GearAdvisor then NS.GearAdvisor:ScanAuctionHouse(false) end end },
     }, -10, self.allCheckboxes)
+    local sAHBudget = CreateCleanSlider(c5, "AH Max Budget (Silver)", 10, 1000, 10, function(v)
+        if v >= 100 then
+            local g, s = math.floor(v / 100), v % 100
+            return s > 0 and string.format("%dg %ds", g, s) or string.format("%dg", g)
+        end
+        return string.format("%ds", v)
+    end, "gearAHMaxSilver", function(v)
+        if VRKMageDB then VRKMageDB.gearAHMaxPrice = v * 100 end
+        if NS.GearAdvisor then NS.GearAdvisor:RefreshAHUI() end
+    end)
+    sAHBudget:SetPoint("TOPLEFT", 10, y - 6); self.allSliders[#self.allSliders + 1] = sAHBudget
+    y = y - 46
     local bTestGear = CreateFrame("Button", nil, c5, "UIPanelButtonTemplate")
     bTestGear:SetSize(210, 24); bTestGear:SetPoint("TOPLEFT", 10, y - 6); bTestGear:SetText("Test Gear Upgrade Popup")
     bTestGear:SetScript("OnClick", function() if NS.GearAdvisor then NS.GearAdvisor:ShowTestPopup() end end)
@@ -333,6 +347,50 @@ function Options:Init()
     local bCons = CreateFrame("Button", nil, c5, "UIPanelButtonTemplate")
     bCons:SetSize(210, 24); bCons:SetPoint("LEFT", bWish, "RIGHT", 12, 0); bCons:SetText("Consumables Audit")
     bCons:SetScript("OnClick", function() if NS.GearAdvisor then NS.GearAdvisor:PrintConsumablesAudit() end end)
+
+    local bAHScan = CreateFrame("Button", nil, c5, "UIPanelButtonTemplate")
+    bAHScan:SetSize(210, 24); bAHScan:SetPoint("TOPLEFT", bWish, "BOTTOMLEFT", 0, -8); bAHScan:SetText("Show AH Upgrades")
+    bAHScan:SetScript("OnClick", function() if NS.GearAdvisor then NS.GearAdvisor:PrintAHUpgrades() end end)
+    local bAHRescan = CreateFrame("Button", nil, c5, "UIPanelButtonTemplate")
+    bAHRescan:SetSize(210, 24); bAHRescan:SetPoint("LEFT", bAHScan, "RIGHT", 12, 0); bAHRescan:SetText("Rescan Open AH")
+    bAHRescan:SetScript("OnClick", function() if NS.GearAdvisor then NS.GearAdvisor:ScanAuctionHouse(true) end end)
+
+    -- 1-Click WoW Forever Tools Grid (no slash commands needed!)
+    local hdrFG = c5:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    hdrFG:SetPoint("TOPLEFT", bAHScan, "BOTTOMLEFT", 0, -14)
+    hdrFG:SetText("|cff69ccf0WoW Forever Codex & Quick Tools (1-Click)|r")
+
+    local toolDefs = {
+        { "Character Gear Planner",function() if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end end },
+        { "Zygor Step Tracker",  function() if NS.GearRoadmap then NS.GearRoadmap:ToggleZygorTracker() end end },
+        { "Gear Roadmap (1-60)", function() if NS.GearRoadmap then NS.GearRoadmap:Toggle() end end },
+        { "Open Codex (7 Tabs)", function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end end },
+        { "Toggle Status Pill",  function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:ToggleStatusPill() end end },
+        { "Codex: BiS List",     function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("BIS") end end },
+        { "Codex: Enchants",     function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("ENCH") end end },
+        { "Codex: Raid Bosses",  function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("BOSS") end end },
+        { "Codex: Macros",       function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("MACRO") end end },
+        { "Codex: PvP Cards",    function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("PVP") end end },
+        { "Codex: Leveling",     function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex("LVL") end end },
+        { "Pre-Pull Oil/Elixir", function() if NS.GearAdvisor then NS.GearAdvisor:CheckPullBuffs(nil, true) end end },
+        { "Boss Prot Check",     function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBossProtForZone(true) end end },
+        { "Arcane Stack Math",   function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintArcaneMath() end end },
+        { "Burst Macro Check",   function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBurstMacro() end end },
+        { "Rune vs Mana Pot",    function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintRuneVsPotAdvisor() end end },
+        { "Consumable Cost",     function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintConsumableCost(false) end end },
+        { "AH Spec Guide",       function() if NS.GearAdvisor then NS.GearAdvisor:PrintAHSpecGuide() end end },
+        { "40-Feature Status",   function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:PrintGuideStatus() end end },
+    }
+    for i = 1, #toolDefs do
+        local td = toolDefs[i]
+        local col = (i - 1) % 2
+        local row = math.floor((i - 1) / 2)
+        local tb = CreateFrame("Button", nil, c5, "UIPanelButtonTemplate")
+        tb:SetSize(210, 22)
+        tb:SetPoint("TOPLEFT", hdrFG, "BOTTOMLEFT", col * 222, -6 - row * 26)
+        tb:SetText(td[1])
+        tb:SetScript("OnClick", td[2])
+    end
 
     -- TAB 6: Group / PvP / Layout
     local c6 = self.scrollContents[6]
@@ -353,6 +411,12 @@ function Options:Init()
         { "Show Minimap Button",    "Toggle minimap launcher icon",              "showMinimapBtn", ApplyAll },
         { "Square Minimap Mode",    "Clamp icon to square minimap edge",         "minimapSquare", ApplyAll },
         { "Hide Minimap in Combat", "Hide icon while in combat",                 "minimapHideCombat", ApplyAll },
+        { "Auto-Ask Blessing of Wisdom", "Auto-request BoW OOC in party if a Paladin (Lv14+) is present and you lack it", "autoAskWisdom" },
+        { "Buff Request Bar (#1233)", "1-click OOC buff whisper bar in group",       "showBuffReqBar", ApplyAll },
+        { "Conjure Hint Strip (#1241)","Show water/food/gem target counts OOC",     "showConjureStrip", ApplyAll },
+        { "Pre-Pull Checklist (#1252)","AI/Arm/Oil/Gem/BoW/Wtr/Pdr/MP pips",         "showPullCheckBar", ApplyAll },
+        { "Auto-Thank Buffs (#1236)", "Thank sender once/session on external buffs", "autoThankBuffs" },
+        { "Vending Mode (#1247)",     "Auto-decline uninvited duels while vending",  "vendingMode" },
     }, -10, self.allCheckboxes)
     local sScale = CreateCleanSlider(c6, "Global UI Scale", 0.6, 2.0, 0.1, function(v) return string.format("%.1fx", v) end, "scale", ApplyAll)
     sScale:SetPoint("TOPLEFT", 10, y - 4); self.allSliders[#self.allSliders + 1] = sScale
@@ -371,9 +435,88 @@ function Options:Init()
     local bExp = CreateFrame("Button", nil, c6, "UIPanelButtonTemplate"); bExp:SetSize(140, 24); bExp:SetPoint("LEFT", bSet, "RIGHT", 10, 0); bExp:SetText("Export / Import")
     bExp:SetScript("OnClick", function() if NS.QoL then NS.QoL:OpenProfileExportModal() end end)
 
-    -- TAB 7: v6 Suite (#151-#600)
+    local bWisCh = CreateCycleButton(c6, 140,
+        function() return (VRKMageDB.askWisdomChannel == "PARTY") and "PARTY" or "WHISPER" end,
+        function(v) return (v == "PARTY") and "WHISPER" or "PARTY" end,
+        function(v) return "BoW: " .. ((v == "PARTY") and "Party" or "Whisper") end,
+        function(v) VRKMageDB.askWisdomChannel = v end)
+    bWisCh:SetHeight(24); bWisCh:SetPoint("TOPLEFT", bMac, "BOTTOMLEFT", 0, -8)
+    bWisCh:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Blessing of Wisdom Channel", 1, 0.85, 0.25)
+        GameTooltip:AddLine("Choose Whisper (Paladin directly) or Party chat for BoW requests.", 0.9, 0.9, 0.9, true)
+        GameTooltip:Show()
+    end)
+    bWisCh:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.cycleButtons[#self.cycleButtons + 1] = bWisCh
+
+    local bWisAsk = CreateFrame("Button", nil, c6, "UIPanelButtonTemplate"); bWisAsk:SetSize(140, 24); bWisAsk:SetPoint("LEFT", bWisCh, "RIGHT", 10, 0); bWisAsk:SetText("Ask Wisdom Now")
+    bWisAsk:SetScript("OnClick", function() if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:RequestWisdom() end end)
+    bWisAsk:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Ask for Blessing of Wisdom", 1, 0.85, 0.25)
+        GameTooltip:AddLine("Manually request BoW if a Paladin (Lv14+) is in group and you lack it. (/vrkmage wisdom)", 0.9, 0.9, 0.9, true)
+        GameTooltip:Show()
+    end)
+    bWisAsk:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- TAB 7: Arcane (v6.8 #1051-#1110)
     local c7 = self.scrollContents[7]
     y = AddGridCheckboxes(c7, {
+        { "Arcane Mode Pill (v6.8)","AUTO/BURN/CONS/TRASH clickable pill",      "showArcaneModePill", ApplyAll },
+        { "Arcane Tips & Warnings", "Hardcast-AM / queue / double-proc hints",   "alertArcaneTips" },
+        { "PoM Hold for Movement",  "Suggest banking PoM for run phases",        "pomHoldForMove" },
+        { "OOC Conjure Gem Strip",  "Show reminder when you have 0 Mana Gems",   "showGemReminder", ApplyAll },
+        { "Net Mana/sec Bar (v6.8)","Bidirectional gain/drain MPS spark bar",    "showNetMPSBar", ApplyAll },
+        { "Radial AB Ring (v6.8)",  "4-segment Arcane Blast radial indicator",   "showArcaneRing", ApplyAll },
+        { "Split AB/MB Dual Bar",   "Minimal side-by-side AB/MB bar (v6.8)",     "showSplitABMB", ApplyAll },
+    }, -10, self.allCheckboxes)
+    local bArc = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bArc:SetSize(140, 24); bArc:SetPoint("TOPLEFT", 10, y - 6); bArc:SetText("Arcane Dashboard")
+    bArc:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OpenDashboard() end end)
+    local bAOp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bAOp:SetSize(140, 24); bAOp:SetPoint("LEFT", bArc, "RIGHT", 10, 0); bAOp:SetText("Arcane Opener")
+    bAOp:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:PrintOpenerScript() end end)
+    local bACk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bACk:SetSize(140, 24); bACk:SetPoint("LEFT", bAOp, "RIGHT", 10, 0); bACk:SetText("Arcane v6.8 Test")
+    bACk:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:RunArcaneCheck() end end)
+    local sBias = CreateCleanSlider(c7, "Arcane DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "arcaneBurstBias")
+    sBias:SetPoint("TOPLEFT", bArc, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sBias
+
+    -- TAB 8: Fire (v6.9 #1111-#1170)
+    local c8 = self.scrollContents[8]
+    y = AddGridCheckboxes(c8, {
+        { "Scorch 5/5 Bar (v6.9)",  "Improved Scorch & Ignite timer bar",        "showScorchBar", ApplyAll },
+        { "Fire Mode Pill (v6.9)",  "BOSS/AOE/PYRO/SAVE clickable pill",         "showFireModePill", ApplyAll },
+        { "Split Scorch/Pyro Bar",  "Minimal side-by-side Scorch/Pyro bar",      "showSplitFire", ApplyAll },
+        { "Fire Tips & Warnings",   "Hardcast-Pyro / Hot-Hand / Scorch save",    "alertFireTips" },
+    }, -10, self.allCheckboxes)
+    local bFir = CreateFrame("Button", nil, c8, "UIPanelButtonTemplate"); bFir:SetSize(140, 24); bFir:SetPoint("TOPLEFT", 10, y - 6); bFir:SetText("Fire Dashboard")
+    bFir:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OpenDashboard() end end)
+    local bFOp = CreateFrame("Button", nil, c8, "UIPanelButtonTemplate"); bFOp:SetSize(140, 24); bFOp:SetPoint("LEFT", bFir, "RIGHT", 10, 0); bFOp:SetText("Fire Opener")
+    bFOp:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:PrintOpenerScript() end end)
+    local bFCk = CreateFrame("Button", nil, c8, "UIPanelButtonTemplate"); bFCk:SetSize(140, 24); bFCk:SetPoint("LEFT", bFOp, "RIGHT", 10, 0); bFCk:SetText("Fire v6.9 Test")
+    bFCk:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:RunFireCheck() end end)
+    local sFBias = CreateCleanSlider(c8, "Fire DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "fireBurstBias")
+    sFBias:SetPoint("TOPLEFT", bFir, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFBias
+
+    -- TAB 9: Frost (v7.0 #1171-#1230)
+    local c9 = self.scrollContents[9]
+    y = AddGridCheckboxes(c9, {
+        { "WC 5/5 Bar (v7.0)",      "Winter's Chill & Root timer bar",           "showWCBar", ApplyAll },
+        { "Frost Mode Pill (v7.0)", "ST/FARM/PVP/SAVE clickable pill",           "showFrostModePill", ApplyAll },
+        { "Split WC/FoF Dual Bar",  "Minimal side-by-side WC/FoF bar",           "showSplitFrost", ApplyAll },
+        { "Frost Tips & Warnings",  "Unshattered Lance / Ice Barrier alerts",    "alertFrostTips" },
+    }, -10, self.allCheckboxes)
+    local bFr = CreateFrame("Button", nil, c9, "UIPanelButtonTemplate"); bFr:SetSize(140, 24); bFr:SetPoint("TOPLEFT", 10, y - 6); bFr:SetText("Frost Dashboard")
+    bFr:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OpenDashboard() end end)
+    local bFrO = CreateFrame("Button", nil, c9, "UIPanelButtonTemplate"); bFrO:SetSize(140, 24); bFrO:SetPoint("LEFT", bFr, "RIGHT", 10, 0); bFrO:SetText("Frost Opener")
+    bFrO:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:PrintOpenerScript() end end)
+    local bTri = CreateFrame("Button", nil, c9, "UIPanelButtonTemplate"); bTri:SetSize(140, 24); bTri:SetPoint("LEFT", bFrO, "RIGHT", 10, 0); bTri:SetText("Trilogy Check")
+    bTri:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:RunTrilogyCheck() end end)
+    local sFrBias = CreateCleanSlider(c9, "Frost DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "frostBurstBias")
+    sFrBias:SetPoint("TOPLEFT", bFr, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFrBias
+
+    -- TAB 10: Dev & v7.1 (#151-#1330 shared utilities)
+    local c10 = self.scrollContents[10]
+    y = AddGridCheckboxes(c10, {
         { "Mana Sparkline Graph",   "30s live mana% & regen/sec bar",          "showManaGraph", ApplyAll },
         { "Target Castbar",         "Interruptible/critical color castbar",      "showTargetCastBar", ApplyAll },
         { "Focus Castbar",          "Compact focus target castbar",              "showFocusCastBar", ApplyAll },
@@ -396,24 +539,21 @@ function Options:Init()
         { "Mute Audio Alerts",      "Silence VRK_Mage sound effects (v6.7)",     "muted" },
         { "Auto Water Whisper",     "Polite reply to water/food whispers",       "autoWaterReply" },
         { "Friend/Guild Auto-Inv",  "Accept group invites OOC from friends",     "autoAcceptFriendInvite" },
-        { "Arcane Mode Pill (v6.8)","AUTO/BURN/CONS/TRASH clickable pill",      "showArcaneModePill", ApplyAll },
-        { "Arcane Tips & Warnings", "Hardcast-AM / queue / double-proc hints",   "alertArcaneTips" },
-        { "PoM Hold for Movement",  "Suggest banking PoM for run phases",        "pomHoldForMove" },
-        { "OOC Conjure Gem Strip",  "Show reminder when you have 0 Mana Gems",   "showGemReminder", ApplyAll },
-        { "Net Mana/sec Bar (v6.8)","Bidirectional gain/drain MPS spark bar",    "showNetMPSBar", ApplyAll },
-        { "Radial AB Ring (v6.8)",  "4-segment Arcane Blast radial indicator",   "showArcaneRing", ApplyAll },
-        { "Split AB/MB Dual Bar",   "Minimal side-by-side AB/MB bar (v6.8)",     "showSplitABMB", ApplyAll },
-        { "Scorch 5/5 Bar (v6.9)",  "Improved Scorch & Ignite timer bar",        "showScorchBar", ApplyAll },
-        { "Fire Mode Pill (v6.9)",  "BOSS/AOE/PYRO/SAVE clickable pill",         "showFireModePill", ApplyAll },
-        { "Split Scorch/Pyro Bar",  "Minimal side-by-side Scorch/Pyro bar",      "showSplitFire", ApplyAll },
-        { "Fire Tips & Warnings",   "Hardcast-Pyro / Hot-Hand / Scorch save",    "alertFireTips" },
-        { "WC 5/5 Bar (v7.0)",      "Winter's Chill & Root timer bar",           "showWCBar", ApplyAll },
-        { "Frost Mode Pill (v7.0)", "ST/FARM/PVP/SAVE clickable pill",           "showFrostModePill", ApplyAll },
-        { "Split WC/FoF Dual Bar",  "Minimal side-by-side WC/FoF bar",           "showSplitFrost", ApplyAll },
-        { "Frost Tips & Warnings",  "Unshattered Lance / Ice Barrier alerts",    "alertFrostTips" },
+        { "Move Instant Bar (#1267)","Show ready instants when moving in combat", "showMoveInstantBar", ApplyAll },
+        { "Wand Swing Bar (#1269)", "Wand !Shoot swing timer bar",               "showWandBar", ApplyAll },
+        { "PvP Quick Bar (#1297)",  "FAP/LIP/Grenade/Bandage/HS quick bar",      "showPvPBar", ApplyAll },
+        { "DE vs Vendor Line (#1286)","Show DE mat hint on green/blue tooltips", "showDETooltip" },
+        { "Auto-Adapt Secrets (#1274)","Auto fallback when aura APIs restricted", "autoAdaptSecrets" },
+        { "Click-Through Bars (#1305)","Decorative bars ignore mouse clicks",     "clickThroughDecorative", ApplyAll },
+        { "State Opacity (#1309)",  "Fade HUD by City/Group/Combat/Dead state",  "useStateOpacity", ApplyAll },
+        { "Mentor Hints (#1320)",   "Explain why recommended spell is suggested","mentorHints" },
+        { "AFK Fade (#1503)",       "Fade combat frames to 15% when AFK",        "afkFade" },
+        { "Clean-City Hide (#1504)","Hide combat frames OOC in capital cities",  "cleanCityHide" },
+        { "Auto-Screenshot (#1498)","Capture screenshot on level up / boss kill","autoScreenshot" },
+        { "Auto BG Bar (#1471)",    "Show BG callout buttons automatically",     "autoShowBGBar" },
     }, -10, self.allCheckboxes)
 
-    local bTheme = CreateCycleButton(c7, 140,
+    local bTheme = CreateCycleButton(c10, 140,
         function() return VRKMageDB.hudTheme or "auto" end,
         function(v)
             local order = { "auto", "arcane", "fire", "frost", "gold", "stealth", "cb_deut", "cb_prot", "cb_trit" }
@@ -424,91 +564,86 @@ function Options:Init()
         function(v) VRKMageDB.hudTheme = v; ApplyAll() end)
     bTheme:SetPoint("TOPLEFT", 10, y - 4); self.cycleButtons[#self.cycleButtons + 1] = bTheme
 
-    local bTex = CreateCycleButton(c7, 140,
+    local bTex = CreateCycleButton(c10, 140,
         function() return VRKMageDB.barTexture or "flat" end,
         function(v) return (v == "flat" and "smooth") or (v == "smooth" and "raid") or "flat" end,
         function(v) return "Tex: " .. v end,
         function(v) VRKMageDB.barTexture = v; ApplyAll() end)
     bTex:SetPoint("LEFT", bTheme, "RIGHT", 10, 0); self.cycleButtons[#self.cycleButtons + 1] = bTex
 
-    local bFont = CreateCycleButton(c7, 140,
+    local bFont = CreateCycleButton(c10, 140,
         function() return VRKMageDB.hudFont or "friz" end,
         function(v) return (v == "friz" and "arial") or (v == "arial" and "morpheus") or (v == "morpheus" and "skurri") or "friz" end,
         function(v) return "Font: " .. v end,
         function(v) VRKMageDB.hudFont = v; ApplyAll() end)
     bFont:SetPoint("LEFT", bTex, "RIGHT", 10, 0); self.cycleButtons[#self.cycleButtons + 1] = bFont
 
-    local bPrev = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bPrev:SetSize(140, 24); bPrev:SetPoint("TOPLEFT", bTheme, "BOTTOMLEFT", 0, -10); bPrev:SetText("Preview All Bars")
+    local bLang = CreateCycleButton(c10, 140,
+        function() return VRKMageDB.lang or "en" end,
+        function(v) return (v == "ro") and "en" or "ro" end,
+        function(v) return "Lang: " .. string.upper(v) end,
+        function(v) if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:SetLang(v) else VRKMageDB.lang = v end end)
+    bLang:SetHeight(24); bLang:SetPoint("TOPLEFT", bTheme, "BOTTOMLEFT", 0, -8); self.cycleButtons[#self.cycleButtons + 1] = bLang
+    local bZen = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bZen:SetSize(140, 24); bZen:SetPoint("LEFT", bLang, "RIGHT", 10, 0); bZen:SetText("Toggle Zen Mode")
+    bZen:SetScript("OnClick", function() if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:ToggleZenMode() end end)
+    local bPal = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bPal:SetSize(140, 24); bPal:SetPoint("LEFT", bZen, "RIGHT", 10, 0); bPal:SetText("Command Palette")
+    bPal:SetScript("OnClick", function() if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:OpenCommandPalette("") end end)
+
+    local bPrev = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bPrev:SetSize(140, 24); bPrev:SetPoint("TOPLEFT", bLang, "BOTTOMLEFT", 0, -8); bPrev:SetText("Preview All Bars")
     bPrev:SetScript("OnClick", function() if NS.HUDPolish then NS.HUDPolish:PreviewAll() end end)
-    local bMast = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bMast:SetSize(140, 24); bMast:SetPoint("LEFT", bPrev, "RIGHT", 10, 0); bMast:SetText("Spec Mastery")
+    local bMast = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bMast:SetSize(140, 24); bMast:SetPoint("LEFT", bPrev, "RIGHT", 10, 0); bMast:SetText("Spec Mastery")
     bMast:SetScript("OnClick", function() if NS.SpecMastery then NS.SpecMastery:PrintReport() end end)
-    local bShop = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bShop:SetSize(140, 24); bShop:SetPoint("LEFT", bMast, "RIGHT", 10, 0); bShop:SetText("Raid Shoplist")
+    local bShop = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bShop:SetSize(140, 24); bShop:SetPoint("LEFT", bMast, "RIGHT", 10, 0); bShop:SetText("Raid Shoplist")
     bShop:SetScript("OnClick", function() if NS.ManaEconomy then NS.ManaEconomy:PrintShoppingList() end end)
 
-    local bPerf = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bPerf:SetSize(140, 24); bPerf:SetPoint("TOPLEFT", bPrev, "BOTTOMLEFT", 0, -8); bPerf:SetText("Perf & Secret Audit")
+    local bPerf = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bPerf:SetSize(140, 24); bPerf:SetPoint("TOPLEFT", bPrev, "BOTTOMLEFT", 0, -8); bPerf:SetText("Perf & Secret Audit")
     bPerf:SetScript("OnClick", function() if NS.Engine then NS.Engine:PrintPerf(); NS.Engine:PrintSecretAudit() end end)
-    local bKeys = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bKeys:SetSize(140, 24); bKeys:SetPoint("LEFT", bPerf, "RIGHT", 10, 0); bKeys:SetText("Keys & Attune")
+    local bKeys = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bKeys:SetSize(140, 24); bKeys:SetPoint("LEFT", bPerf, "RIGHT", 10, 0); bKeys:SetText("Keys & Attune")
     bKeys:SetScript("OnClick", function() if NS.EconomyAndTravel then NS.EconomyAndTravel:PrintKeys(); NS.EconomyAndTravel:PrintAttunements() end end)
-    local bSelf = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bSelf:SetSize(140, 24); bSelf:SetPoint("LEFT", bKeys, "RIGHT", 10, 0); bSelf:SetText("Run Self-Test")
+    local bSelf = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bSelf:SetSize(140, 24); bSelf:SetPoint("LEFT", bKeys, "RIGHT", 10, 0); bSelf:SetText("Run Self-Test")
     bSelf:SetScript("OnClick", function() if NS.Core then NS.Core:RunSelfTest() end end)
 
-    local bWU = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bWU:SetSize(140, 24); bWU:SetPoint("TOPLEFT", bPerf, "BOTTOMLEFT", 0, -8); bWU:SetText("Weights Editor")
+    local bWU = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bWU:SetSize(140, 24); bWU:SetPoint("TOPLEFT", bPerf, "BOTTOMLEFT", 0, -8); bWU:SetText("Weights Editor")
     bWU:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenWeightsEditor() end end)
-    local bWL = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bWL:SetSize(140, 24); bWL:SetPoint("LEFT", bWU, "RIGHT", 10, 0); bWL:SetText("Wishlist Editor")
+    local bWL = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bWL:SetSize(140, 24); bWL:SetPoint("LEFT", bWU, "RIGHT", 10, 0); bWL:SetText("Wishlist Editor")
     bWL:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenWishlistEditor() end end)
-    local bTrU = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bTrU:SetSize(140, 24); bTrU:SetPoint("LEFT", bWL, "RIGHT", 10, 0); bTrU:SetText("Triggers Editor")
+    local bTrU = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bTrU:SetSize(140, 24); bTrU:SetPoint("LEFT", bWL, "RIGHT", 10, 0); bTrU:SetText("Triggers Editor")
     bTrU:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenTriggerEditor() end end)
 
-    local bNdg = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bNdg:SetSize(140, 24); bNdg:SetPoint("TOPLEFT", bWU, "BOTTOMLEFT", 0, -8); bNdg:SetText("Nudge Pad (±1px)")
+    local bNdg = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bNdg:SetSize(140, 24); bNdg:SetPoint("TOPLEFT", bWU, "BOTTOMLEFT", 0, -8); bNdg:SetText("Nudge Pad (±1px)")
     bNdg:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenNudgePad() end end)
-    local bShp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bShp:SetSize(140, 24); bShp:SetPoint("LEFT", bNdg, "RIGHT", 10, 0); bShp:SetText("Portal Shop Queue")
+    local bShp = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bShp:SetSize(140, 24); bShp:SetPoint("LEFT", bNdg, "RIGHT", 10, 0); bShp:SetText("Portal Shop Queue")
     bShp:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:OpenPortalShop() end end)
-    local bBk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bBk:SetSize(140, 24); bBk:SetPoint("LEFT", bShp, "RIGHT", 10, 0); bBk:SetText("Profile Backups")
+    local bBk = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bBk:SetSize(140, 24); bBk:SetPoint("LEFT", bShp, "RIGHT", 10, 0); bBk:SetText("Profile Backups")
     bBk:SetScript("OnClick", function() if NS.ExtrasUI then NS.ExtrasUI:PrintBackups() end end)
 
-    local bInt = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bInt:SetSize(140, 24); bInt:SetPoint("TOPLEFT", bNdg, "BOTTOMLEFT", 0, -8); bInt:SetText("Combat Intel")
+    local bInt = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bInt:SetSize(140, 24); bInt:SetPoint("TOPLEFT", bNdg, "BOTTOMLEFT", 0, -8); bInt:SetText("Combat Intel")
     bInt:SetScript("OnClick", function() if NS.CombatIntelPlus then NS.CombatIntelPlus:PrintIntel() end end)
-    local bPrp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bPrp:SetSize(140, 24); bPrp:SetPoint("LEFT", bInt, "RIGHT", 10, 0); bPrp:SetText("Pre-Raid Prep %")
+    local bPrp = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bPrp:SetSize(140, 24); bPrp:SetPoint("LEFT", bInt, "RIGHT", 10, 0); bPrp:SetText("Pre-Raid Prep %")
     bPrp:SetScript("OnClick", function() if NS.MacroAndPrepSuite then NS.MacroAndPrepSuite:PrintPrepScore() end end)
-    local bSt = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bSt:SetSize(140, 24); bSt:SetPoint("LEFT", bPrp, "RIGHT", 10, 0); bSt:SetText("Session Stats")
+    local bSt = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bSt:SetSize(140, 24); bSt:SetPoint("LEFT", bPrp, "RIGHT", 10, 0); bSt:SetText("Session Stats")
     bSt:SetScript("OnClick", function() if NS.SessionAnalytics then NS.SessionAnalytics:PrintStats() end end)
 
-    local bCh = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bCh:SetSize(140, 24); bCh:SetPoint("TOPLEFT", bInt, "BOTTOMLEFT", 0, -8); bCh:SetText("v6.7 Changelog")
+    local bCh = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bCh:SetSize(140, 24); bCh:SetPoint("TOPLEFT", bInt, "BOTTOMLEFT", 0, -8); bCh:SetText("Changelog")
     bCh:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenChangelog() end end)
-    local bCm = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bCm:SetSize(140, 24); bCm:SetPoint("LEFT", bCh, "RIGHT", 10, 0); bCm:SetText("All Commands")
+    local bCm = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bCm:SetSize(140, 24); bCm:SetPoint("LEFT", bCh, "RIGHT", 10, 0); bCm:SetText("All Commands")
     bCm:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:OpenCmdBrowser() end end)
-    local b67 = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); b67:SetSize(140, 24); b67:SetPoint("LEFT", bCm, "RIGHT", 10, 0); b67:SetText("v6.7 Self-Test")
+    local b67 = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); b67:SetSize(140, 24); b67:SetPoint("LEFT", bCm, "RIGHT", 10, 0); b67:SetText("v6.7 Self-Test")
     b67:SetScript("OnClick", function() if NS.UXPolishAndDevSuite then NS.UXPolishAndDevSuite:RunV67SelfTest() end end)
 
-    local bArc = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bArc:SetSize(140, 24); bArc:SetPoint("TOPLEFT", bCh, "BOTTOMLEFT", 0, -8); bArc:SetText("Arcane Dashboard")
-    bArc:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:OpenDashboard() end end)
-    local bAOp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bAOp:SetSize(140, 24); bAOp:SetPoint("LEFT", bArc, "RIGHT", 10, 0); bAOp:SetText("Arcane Opener")
-    bAOp:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:PrintOpenerScript() end end)
-    local bACk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bACk:SetSize(140, 24); bACk:SetPoint("LEFT", bAOp, "RIGHT", 10, 0); bACk:SetText("Arcane v6.8 Test")
-    bACk:SetScript("OnClick", function() if NS.ArcaneUtilityAndUI then NS.ArcaneUtilityAndUI:RunArcaneCheck() end end)
+    local bDoc = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bDoc:SetSize(140, 24); bDoc:SetPoint("TOPLEFT", bCh, "BOTTOMLEFT", 0, -8); bDoc:SetText("Run Doctor (#1321)")
+    bDoc:SetScript("OnClick", function() if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:RunDoctor() end end)
+    local bProf = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bProf:SetSize(140, 24); bProf:SetPoint("LEFT", bDoc, "RIGHT", 10, 0); bProf:SetText("CPU Profiler")
+    bProf:SetScript("OnClick", function() if NS.DevDoctorAndScheduler then NS.DevDoctorAndScheduler:PrintProfiler() end end)
+    local bSnd = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bSnd:SetSize(140, 24); bSnd:SetPoint("LEFT", bProf, "RIGHT", 10, 0); bSnd:SetText("Test Sound (#1310)")
+    bSnd:SetScript("OnClick", function() if NS.UXLocaleAndEcoSuite then NS.UXLocaleAndEcoSuite:PlayCustomSound() end end)
 
-    local sBias = CreateCleanSlider(c7, "Arcane DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "arcaneBurstBias")
-    sBias:SetPoint("TOPLEFT", bArc, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sBias
-
-    local bFir = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFir:SetSize(140, 24); bFir:SetPoint("TOPLEFT", sBias, "BOTTOMLEFT", 0, -10); bFir:SetText("Fire Dashboard")
-    bFir:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:OpenDashboard() end end)
-    local bFOp = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFOp:SetSize(140, 24); bFOp:SetPoint("LEFT", bFir, "RIGHT", 10, 0); bFOp:SetText("Fire Opener")
-    bFOp:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:PrintOpenerScript() end end)
-    local bFCk = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFCk:SetSize(140, 24); bFCk:SetPoint("LEFT", bFOp, "RIGHT", 10, 0); bFCk:SetText("Fire v6.9 Test")
-    bFCk:SetScript("OnClick", function() if NS.FireUtilityAndUI then NS.FireUtilityAndUI:RunFireCheck() end end)
-
-    local sFBias = CreateCleanSlider(c7, "Fire DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "fireBurstBias")
-    sFBias:SetPoint("TOPLEFT", bFir, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFBias
-
-    local bFr = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFr:SetSize(140, 24); bFr:SetPoint("TOPLEFT", sFBias, "BOTTOMLEFT", 0, -10); bFr:SetText("Frost Dashboard")
-    bFr:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:OpenDashboard() end end)
-    local bFrO = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bFrO:SetSize(140, 24); bFrO:SetPoint("LEFT", bFr, "RIGHT", 10, 0); bFrO:SetText("Frost Opener")
-    bFrO:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:PrintOpenerScript() end end)
-    local bTri = CreateFrame("Button", nil, c7, "UIPanelButtonTemplate"); bTri:SetSize(140, 24); bTri:SetPoint("LEFT", bFrO, "RIGHT", 10, 0); bTri:SetText("Trilogy Check")
-    bTri:SetScript("OnClick", function() if NS.FrostUtilityAndUI then NS.FrostUtilityAndUI:RunTrilogyCheck() end end)
-
-    local sFrBias = CreateCleanSlider(c7, "Frost DPM <-> Burst Bias", 0, 100, 5, function(v) return string.format("%d/100", v) end, "frostBurstBias")
-    sFrBias:SetPoint("TOPLEFT", bFr, "BOTTOMLEFT", 0, -14); self.allSliders[#self.allSliders + 1] = sFrBias
+    local bReg = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bReg:SetSize(140, 24); bReg:SetPoint("TOPLEFT", bDoc, "BOTTOMLEFT", 0, -8); bReg:SetText("Regression (#1514)")
+    bReg:SetScript("OnClick", function() if NS.ArchAndDevOpsV2 then NS.ArchAndDevOpsV2:RunRegression() end end)
+    local bWiz = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bWiz:SetSize(140, 24); bWiz:SetPoint("LEFT", bReg, "RIGHT", 10, 0); bWiz:SetText("Setup Wizard")
+    bWiz:SetScript("OnClick", function() if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:OpenSetupWizard() end end)
+    local bKS = CreateFrame("Button", nil, c10, "UIPanelButtonTemplate"); bKS:SetSize(140, 24); bKS:SetPoint("LEFT", bWiz, "RIGHT", 10, 0); bKS:SetText("Key Sheet (#1494)")
+    bKS:SetScript("OnClick", function() if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:ToggleKeySheet() end end)
 
     -- Always-Visible Footer
     local btnTest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); btnTest:SetSize(156, 24); btnTest:SetPoint("BOTTOMLEFT", 16, 14); btnTest:SetText("Test Flash & Rotation")

@@ -599,15 +599,16 @@ local function AnnotateTooltip(tooltip, itemLink)
     local wishSrc = Gear:GetWishlistSource(itemLink)
     if wishSrc then tooltip:AddLine("  |cffffd233★ MAGE WISHLIST:|r " .. wishSrc) end
 
-    -- #102 Leveling vs Raid Lv60 Enchants
+    -- #102 Leveling vs Raid Lv60 Enchants (WoW Forever updated)
     local is60 = (NS.Readable(UnitLevel("player")) or 1) >= 60
     local ENCH_REC = is60 and {
-        INVTYPE_HEAD = "Arcanum of Focus (+8 SP) / ZG Enchant", INVTYPE_SHOULDER = "Zandalar Signet of Mojo",
-        INVTYPE_LEGS = "Arcanum of Focus (+8 SP) / ZG Enchant", INVTYPE_CHEST = "+4 All Stats / +100 Mana",
-        INVTYPE_ROBE = "+4 All Stats / +100 Mana", INVTYPE_WRIST = "+7 Intellect / +4 MP5",
-        INVTYPE_HAND = (activeSpec == "FIRE" and "+20 Fire Power") or (activeSpec == "FROST" and "+20 Frost Power") or "+20 Spell Power",
-        INVTYPE_FEET = "Minor Speed / +7 Stamina", INVTYPE_CLOAK = "Subtlety (-2% Threat)",
-        INVTYPE_WEAPON = "+30 Spell Power", INVTYPE_WEAPONMAINHAND = "+30 Spell Power", INVTYPE_2HWEAPON = "+30 Spell Power",
+        INVTYPE_HEAD = "Arcanum of Focus (+8 SP)", INVTYPE_NECK = "Enchant Necklace - Spell Power (+6 SP)",
+        INVTYPE_SHOULDER = "Zandalar Signet of Mojo",
+        INVTYPE_LEGS = "Arcanum of Focus (+8 SP)", INVTYPE_CHEST = "Mystic Rugged Armor Kit (+6 SP) / +4 Stats",
+        INVTYPE_ROBE = "Mystic Rugged Armor Kit (+6 SP) / +4 Stats", INVTYPE_WRIST = "Greater Spellpower (+16 SP) / +7 Int",
+        INVTYPE_HAND = (activeSpec == "FIRE" and "+20 Fire Power / Greater Spellpower") or (activeSpec == "FROST" and "+20 Frost Power / Greater Spellpower") or "Arcane Power / Mystic Rugged (+6 SP)",
+        INVTYPE_FEET = "Mystic Rugged Armor Kit (+6 SP) / Minor Speed", INVTYPE_CLOAK = "Subtlety (-2% Threat)",
+        INVTYPE_WEAPON = "+30 Spell Power / Revelation", INVTYPE_WEAPONMAINHAND = "+30 Spell Power / Revelation", INVTYPE_2HWEAPON = "Spellblasting / +30 Spell Power",
     } or {
         INVTYPE_CHEST = "+50 Mana / +3 Stats", INVTYPE_ROBE = "+50 Mana / +3 Stats",
         INVTYPE_WRIST = "+5 Intellect", INVTYPE_FEET = "Minor Speed (huge leveling QoL!)",
@@ -619,7 +620,11 @@ local function AnnotateTooltip(tooltip, itemLink)
     end
 end
 
-local ENCHANTABLE_SLOTS = { { id = 5, name = "Chest" }, { id = 8, name = "Boots" }, { id = 9, name = "Bracers" }, { id = 10, name = "Gloves" }, { id = 15, name = "Cloak" }, { id = 16, name = "Weapon" } }
+local ENCHANTABLE_SLOTS = {
+    { id = 1, name = "Head" }, { id = 2, name = "Neck" }, { id = 5, name = "Chest" },
+    { id = 7, name = "Legs" }, { id = 8, name = "Boots" }, { id = 9, name = "Bracers" },
+    { id = 10, name = "Gloves" }, { id = 15, name = "Cloak" }, { id = 16, name = "Weapon" },
+}
 
 -- #100 Weakest 3 Slots + #91 Effective Hit (gear + talents!)
 function Gear:PrintGearAudit()
@@ -662,8 +667,8 @@ function Gear:PrintGearAudit()
 
     local talentHit = GetTalentSpellHitPct(spec)
     local effHit = totalHitPct + talentHit
-    NS.Print(string.format("%s%s Gear Audit:|r Score: |cff33ff99%.1f|r | Hit: |cff69ccf0+%d%% gear + %d%% talent = %d%%|r (Need +%d%% Boss)",
-        sm.hex, sm.name, totalScore, totalHitPct, talentHit, effHit, math.max(0, 16 - effHit)))
+    NS.Print(string.format("%s%s Gear Audit:|r Score: |cff33ff99%.1f|r | Hit: |cff69ccf0+%d%% gear + %d%% talent = %d%%|r (Need +%d%% Boss 17%% cap)",
+        sm.hex, sm.name, totalScore, totalHitPct, talentHit, effHit, math.max(0, 17 - effHit)))
     NS.Print("|cffffcc33Weakest 3 slots:|r " .. table.concat(weak, ", "))
     if #unenchanted > 0 then NS.Print("|cffffbb33Missing Enchants (Rare/Epic):|r " .. table.concat(unenchanted, ", "))
     else NS.Print("|cff33ff99All Rare/Epic enchantable slots are enchanted!|r") end
@@ -701,25 +706,29 @@ function Gear:UndoLastSwap()
     end
 end
 
--- #101 Extended Consumables Audit
+-- #101 Extended Consumables Audit (WoW Forever 3-Spec Updated)
 function Gear:PrintConsumablesAudit()
+    local spec = NS.GetActiveSpec()
+    local sm = NS.GetSpecMeta(spec)
     local checks = {
         { label = "Mana Potions",      ids = NS.MANA_POTION_IDS },
         { label = "Dark/Demonic Rune", ids = { 20520, 12662 } },
-        { label = "Spell Elixir",      ids = { 13454, 9155, 21546, 17708 } },
+        { label = "Destruction Pot",   ids = { 22839 } },
+        { label = "Spec Elixir",       ids = (spec == "FIRE" and { 21546, 6373, 13454 }) or (spec == "FROST" and { 17708, 13454 }) or { 13454, 9155, 13447 } },
         { label = "Flask",             ids = { 13512, 13511 } },
-        { label = "Brilliant Wiz Oil", ids = { 20749 } },
+        { label = "Wizard Oil (Sup/B)",ids = { 22522, 20749, 20750 } },
         { label = "Brilliant Mana Oil",ids = { 20748 } },
+        { label = "SP/MP5 Food",       ids = { 20452, 13931 } },
         { label = "LIP / FAP",         ids = { 3387, 5634 } },
-        { label = "Whipper Root",      ids = { 11951 } },
-        { label = "Swiftness / Noggen",ids = { 2459, 8529 } },
+        { label = "Prot Pot (Fire/Fr)",ids = { 13457, 13456 } },
         { label = "Mana Gem",          ids = { 22044, 8008, 8007, 5513, 5514 } },
         { label = "Conjured Water",    ids = NS.CONJURED_WATER_IDS },
         { label = "Arcane Powder",     ids = { 17020 } },
         { label = "Rune of Portals",   ids = { 17032 } },
+        { label = "Rune of Teleport",  ids = { 17031 } },
         { label = "Light Feathers",    ids = { 17056 } },
     }
-    NS.Print("|cffc084ff=== Pre-Dungeon / Raid Consumables Audit ===|r")
+    NS.Print(string.format("%s=== Pre-Dungeon / Raid Consumables Audit (%s — WoW Forever) ===|r", sm.hex, sm.name))
     for i = 1, #checks do
         local tot = 0
         for j = 1, #checks[i].ids do tot = tot + NS.GetItemCountSafe(checks[i].ids[j]) end
@@ -783,10 +792,11 @@ function Gear:UpdateExtraWindowArrows(event)
             end
         end
     elseif event == "AUCTION_HOUSE_SHOW" then
-        -- #94 / #464 Classic Auction House browse row upgrade arrows
+        -- #94 / #464 Classic + Modern AH browse row upgrade arrows (color-coded by budget!)
+        local maxBudget = self:GetAHMaxPriceCopper()
         local num = GetNumAuctionItems and NS.Readable(GetNumAuctionItems("list")) or 0
         if type(num) == "number" and num > 0 and GetAuctionItemLink then
-            for i = 1, math.min(8, num) do
+            for i = 1, math.min(50, num) do
                 local btn = _G["BrowseButton" .. i .. "Item"]
                 if btn then
                     if not btn.vrkAHArrow then
@@ -798,7 +808,19 @@ function Gear:UpdateExtraWindowArrows(event)
                     local ok, link = pcall(GetAuctionItemLink, "list", i)
                     link = ok and NS.Readable(link) or nil
                     local cmp = link and self:Compare(link) or nil
-                    btn.vrkAHArrow:SetShown(cmp ~= nil and cmp.verdict == "UPGRADE")
+                    if cmp and cmp.verdict == "UPGRADE" then
+                        local buyout = 0
+                        if GetAuctionItemInfo then
+                            local okI, _, _, _, _, _, _, _, _, _, bOut = pcall(GetAuctionItemInfo, "list", i)
+                            buyout = okI and (NS.Readable(bOut) or 0) or 0
+                        end
+                        local inBudget = (buyout > 0 and buyout <= maxBudget) and not cmp.reqLevelTooHigh
+                        if inBudget then btn.vrkAHArrow:SetVertexColor(0.20, 1.00, 0.40, 1.0)
+                        else btn.vrkAHArrow:SetVertexColor(1.00, 0.82, 0.20, 0.95) end
+                        btn.vrkAHArrow:Show()
+                    else
+                        btn.vrkAHArrow:Hide()
+                    end
                 end
             end
         end
@@ -815,8 +837,17 @@ function Gear:UpdateExtraWindowArrows(event)
                     end
                     local data = row.rowData
                     local itemID = data and data.itemKey and NS.Readable(data.itemKey.itemID)
-                    local cmp = itemID and self:Compare("item:" .. itemID) or nil
-                    row.vrkAHArrow:SetShown(cmp ~= nil and cmp.verdict == "UPGRADE")
+                    local minPrice = data and NS.Readable(data.minPrice) or 0
+                    local link = itemID and self:BuildItemLinkFromKey(data.itemKey) or nil
+                    local cmp = link and self:Compare(link) or nil
+                    if cmp and cmp.verdict == "UPGRADE" then
+                        local inBudget = (minPrice > 0 and minPrice <= maxBudget) and not cmp.reqLevelTooHigh
+                        if inBudget then row.vrkAHArrow:SetVertexColor(0.20, 1.00, 0.40, 1.0)
+                        else row.vrkAHArrow:SetVertexColor(1.00, 0.82, 0.20, 0.95) end
+                        row.vrkAHArrow:Show()
+                    else
+                        row.vrkAHArrow:Hide()
+                    end
                 end)
             end
         end
@@ -884,19 +915,30 @@ function Gear:UpdateCharacterSheetScore()
         txt:SetShadowOffset(1, -1)
         self.charScoreLabel = txt
     end
-    -- #459 Hit Cap Visualizer Bar on Character Sheet
+    -- #459 Hit Cap Visualizer Bar on Character Sheet (WoW Forever 17% cap + #31 Overcap + #39 Scan Weakest)
     if not self.hitCapBar then
         local hb = CreateFrame("StatusBar", "VRKMageHitCapBar", PaperDollFrame, "BackdropTemplate")
         hb:SetSize(130, 10)
         hb:SetPoint("TOP", self.charScoreLabel, "BOTTOM", 0, -2)
         hb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-        hb:SetMinMaxValues(0, 16)
+        hb:SetMinMaxValues(0, 17)
         hb:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
         hb:SetBackdropColor(0.05, 0.05, 0.12, 0.85)
         local hTxt = hb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         hTxt:SetPoint("CENTER"); hTxt:SetFont("Fonts\\FRIZQT__.TTF", 8, "OUTLINE")
         hb.txt = hTxt
         self.hitCapBar = hb
+
+        local wb = CreateFrame("Button", "VRKMageScanWeakestBtn", PaperDollFrame, "UIPanelButtonTemplate")
+        wb:SetSize(82, 16); wb:SetPoint("LEFT", hb, "RIGHT", 4, 0); wb:SetText("Weakest")
+        wb:SetScript("OnClick", function()
+            local def, sc = Gear:GetWeakestSlot()
+            if def then
+                NS.Print(string.format("|cff69ccf0[Gear]|r Weakest slot: |cffffd233%s|r (score %.1f)", def.label, sc or 0))
+                if ahOpen then Gear:TriggerAHBrowse("SLOT:" .. def.slot) end
+            end
+        end)
+        self.pdWeakestBtn = wb
     end
     local spec = NS.GetActiveSpec()
     local sm = NS.GetSpecMeta(spec)
@@ -916,12 +958,22 @@ function Gear:UpdateCharacterSheetScore()
     local effHit = gearHit + GetTalentSpellHitPct(spec)
     self.charScoreLabel:SetText(string.format("%sVRK %s Score: %.1f|r", sm.hex, sm.name, total))
     self.charScoreLabel:Show()
-    self.hitCapBar:SetValue(math.min(16, effHit))
-    if effHit >= 16 then self.hitCapBar:SetStatusBarColor(0.20, 0.95, 0.45, 0.95)
-    elseif effHit >= 10 then self.hitCapBar:SetStatusBarColor(1.00, 0.80, 0.25, 0.95)
-    else self.hitCapBar:SetStatusBarColor(0.95, 0.35, 0.30, 0.95) end
-    self.hitCapBar.txt:SetText(string.format("Hit %d/16%%", effHit))
+    self.hitCapBar:SetValue(math.min(17, effHit))
+    if effHit > 17 then
+        self.hitCapBar:SetStatusBarColor(1.00, 0.55, 0.15, 0.95)
+        self.hitCapBar.txt:SetText(string.format("Hit %d/17%% (OVER!)", effHit))
+    elseif effHit == 17 then
+        self.hitCapBar:SetStatusBarColor(0.20, 0.95, 0.45, 0.95)
+        self.hitCapBar.txt:SetText(string.format("Hit %d/17%% (CAP)", effHit))
+    elseif effHit >= 11 then
+        self.hitCapBar:SetStatusBarColor(1.00, 0.80, 0.25, 0.95)
+        self.hitCapBar.txt:SetText(string.format("Hit %d/17%%", effHit))
+    else
+        self.hitCapBar:SetStatusBarColor(0.95, 0.35, 0.30, 0.95)
+        self.hitCapBar.txt:SetText(string.format("Hit %d/17%%", effHit))
+    end
     self.hitCapBar:Show()
+    if self.pdWeakestBtn then self.pdWeakestBtn:Show() end
 end
 
 function Gear:GetCachedTotalSP()
@@ -1336,6 +1388,1217 @@ function Gear:OnUpdate()
         if frame:IsShown() and ov.activeUpgrade and ov.needGlow and ov.needGlow:IsShown() then
             ov.needGlow:SetAlpha(pulse)
         end
+    end
+end
+
+-- ============================================================================
+-- AH UPGRADE ADVISOR & SLOT SCANNER (Configurable Budget, Default 50s)
+-- ============================================================================
+local ahResults = {}        -- last filtered recommendations
+local ahFilterMode = "ALL"  -- "ALL", "SLOT:<id>", "POTS", "ENCHANTS", "PORTS"
+local ahPendingRescan = false
+local ahOpen = false
+
+local AH_SLOT_DEFS = {
+    { slot = 1,  label = "Head",     loc = { INVTYPE_HEAD = true },           invType = 1  },
+    { slot = 2,  label = "Neck",     loc = { INVTYPE_NECK = true },           invType = 2  },
+    { slot = 3,  label = "Shoulder", loc = { INVTYPE_SHOULDER = true },       invType = 3  },
+    { slot = 15, label = "Cloak",    loc = { INVTYPE_CLOAK = true },          invType = 16 },
+    { slot = 5,  label = "Chest",    loc = { INVTYPE_CHEST = true, INVTYPE_ROBE = true }, invType = 5 },
+    { slot = 9,  label = "Wrist",    loc = { INVTYPE_WRIST = true },          invType = 9  },
+    { slot = 10, label = "Hands",    loc = { INVTYPE_HAND = true },           invType = 10 },
+    { slot = 6,  label = "Waist",    loc = { INVTYPE_WAIST = true },          invType = 6  },
+    { slot = 7,  label = "Legs",     loc = { INVTYPE_LEGS = true },           invType = 7  },
+    { slot = 8,  label = "Feet",     loc = { INVTYPE_FEET = true },           invType = 8  },
+    { slot = 11, label = "Ring 1",   loc = { INVTYPE_FINGER = true },         invType = 11 },
+    { slot = 12, label = "Ring 2",   loc = { INVTYPE_FINGER = true },         invType = 11 },
+    { slot = 13, label = "Trinket1", loc = { INVTYPE_TRINKET = true },        invType = 12 },
+    { slot = 14, label = "Trinket2", loc = { INVTYPE_TRINKET = true },        invType = 12 },
+    { slot = 16, label = "MH / 2H",  loc = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_2HWEAPON = true }, isWeapon = true },
+    { slot = 17, label = "Off-Hand", loc = { INVTYPE_HOLDABLE = true },       invType = 23 },
+    { slot = 18, label = "Wand",     loc = { INVTYPE_RANGEDRIGHT = true },    invType = 26, isWand = true },
+}
+
+local AH_SLOT_BY_ID = {}
+for i = 1, #AH_SLOT_DEFS do AH_SLOT_BY_ID[AH_SLOT_DEFS[i].slot] = AH_SLOT_DEFS[i] end
+
+local AH_SLOT_SHORT = {
+    INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shld",
+    INVTYPE_CLOAK = "Back", INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Robe",
+    INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hand", INVTYPE_WAIST = "Waist",
+    INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Ring",
+    INVTYPE_TRINKET = "Trink", INVTYPE_WEAPON = "MH", INVTYPE_WEAPONMAINHAND = "MH",
+    INVTYPE_2HWEAPON = "2H", INVTYPE_HOLDABLE = "OH", INVTYPE_RANGEDRIGHT = "Wand",
+}
+
+local MAGE_PORT_REAGENT_IDS = {
+    [17031] = "Rune of Teleportation",
+    [17032] = "Rune of Portals",
+    [17020] = "Arcane Powder",
+    [17056] = "Light Feather",
+}
+
+local SPEC_AH_GUIDE = {
+    ARCANE = {
+        statsTip = "Arcane: SP/Arc > Int > Haste > Hit(17%) > Crit > MP5",
+        pots = {
+            [13454] = "BEST",  -- Greater Arcane Elixir
+            [9155]  = "ELIX",  -- Arcane Elixir
+            [13512] = "FLASK", -- Flask of Supreme Power
+            [13511] = "FLASK", -- Flask of Distilled Wisdom
+            [13444] = "MANA",  -- Major Mana Potion
+            [13443] = "MANA",  -- Superior Mana Potion
+            [6149]  = "MANA",  -- Greater Mana Potion
+            [3827]  = "MANA",  -- Mana Potion
+            [3385]  = "MANA",  -- Lesser Mana Potion
+            [2455]  = "MANA",  -- Minor Mana Potion
+            [20007] = "MP5",   -- Mageblood Potion
+            [13447] = "INT",   -- Elixir of the Sages
+            [13931] = "FOOD",  -- Nightfin Soup
+            [20520] = "RUNE",  -- Dark Rune
+            [12662] = "RUNE",  -- Demonic Rune
+        },
+        enchants = {
+            [20749] = "OIL*",  -- Brilliant Wizard Oil
+            [20748] = "OIL*",  -- Brilliant Mana Oil
+            [20750] = "OIL",   -- Wizard Oil
+            [20746] = "OIL",   -- Lesser Wizard Oil
+            [20747] = "OIL",   -- Lesser Mana Oil
+            [20745] = "OIL",   -- Minor Mana Oil
+            [20744] = "OIL",   -- Minor Wizard Oil
+        },
+        enchKeywords = { "spell power", "spellpower", "spellblasting", "revelation", "arcane power", "intellect", "mana", "mp5", "arcanum of focus", "mystic rugged", "wizard oil", "mana oil" },
+        enchSummary = "Head/Legs: Arcanum of Focus (+8 SP) | Neck: +6 SP | Cloak: Subtlety | Wrist: Greater Spellpower (+16 SP) | Chest/Feet: Mystic Rugged Armor Kit (+6 SP) | Gloves: Arcane Power | 1H: +30 SP/Revelation | 2H: Spellblasting",
+        potSummary  = "Flask of Supreme Power, Greater Arcane Elixir, Major Mana Potions, Dark/Demonic Runes, Brilliant Wizard/Mana Oil, Smoked Desert Sage",
+    },
+    FIRE = {
+        statsTip = "Fire: SP/Fire > Crit > Hit(17%) > Haste > Int",
+        pots = {
+            [21546] = "BEST",  -- Elixir of Greater Firepower
+            [6373]  = "FIRE",  -- Elixir of Firepower
+            [13454] = "BEST",  -- Greater Arcane Elixir
+            [9155]  = "ELIX",  -- Arcane Elixir
+            [13512] = "FLASK", -- Flask of Supreme Power
+            [13457] = "PROT",  -- Greater Fire Protection Potion
+            [13444] = "MANA",  -- Major Mana Potion
+            [13443] = "MANA",  -- Superior Mana Potion
+            [6149]  = "MANA",  -- Greater Mana Potion
+            [3827]  = "MANA",  -- Mana Potion
+            [3385]  = "MANA",  -- Lesser Mana Potion
+            [2455]  = "MANA",  -- Minor Mana Potion
+            [13931] = "FOOD",  -- Nightfin Soup
+            [20520] = "RUNE",  -- Dark Rune
+        },
+        enchants = {
+            [22522] = "OIL*",  -- Superior Wizard Oil
+            [20749] = "OIL*",  -- Brilliant Wizard Oil
+            [20750] = "OIL",   -- Wizard Oil
+            [20746] = "OIL",   -- Lesser Wizard Oil
+            [20744] = "OIL",   -- Minor Wizard Oil
+        },
+        enchKeywords = { "fire power", "spell power", "spellpower", "spellblasting", "revelation", "mystic rugged", "crit", "arcanum of focus", "wizard oil" },
+        enchSummary = "Head/Legs: Arcanum of Focus (+8 SP) | Neck: +6 SP | Cloak: Subtlety | Wrist: Greater Spellpower (+16 SP) | Chest/Feet: Mystic Rugged (+6 SP) | Gloves: Fire Power | 1H: +30 SP/Revelation | 2H: Spellblasting",
+        potSummary  = "Flask of Supreme Power, Elixir of Greater Firepower, Greater Arcane Elixir, Superior/Brilliant Wizard Oil, Greater Fire Prot, Major Mana Potion",
+    },
+    FROST = {
+        statsTip = "Frost: SP/Frost > Hit(17%) > Haste > Crit > Int",
+        pots = {
+            [17708] = "BEST",  -- Elixir of Frost Power
+            [13454] = "BEST",  -- Greater Arcane Elixir
+            [9155]  = "ELIX",  -- Arcane Elixir
+            [13512] = "FLASK", -- Flask of Supreme Power
+            [13456] = "PROT",  -- Greater Frost Protection Potion
+            [13444] = "MANA",  -- Major Mana Potion
+            [13443] = "MANA",  -- Superior Mana Potion
+            [6149]  = "MANA",  -- Greater Mana Potion
+            [3827]  = "MANA",  -- Mana Potion
+            [3385]  = "MANA",  -- Lesser Mana Potion
+            [2455]  = "MANA",  -- Minor Mana Potion
+            [13931] = "FOOD",  -- Nightfin Soup
+            [20520] = "RUNE",  -- Dark Rune
+        },
+        enchants = {
+            [22522] = "OIL*",  -- Superior Wizard Oil
+            [20749] = "OIL*",  -- Brilliant Wizard Oil
+            [20748] = "OIL*",  -- Brilliant Mana Oil
+            [20750] = "OIL",   -- Wizard Oil
+            [20746] = "OIL",   -- Lesser Wizard Oil
+            [20747] = "OIL",   -- Lesser Mana Oil
+        },
+        enchKeywords = { "frost power", "spell power", "spellpower", "spellblasting", "revelation", "mystic rugged", "intellect", "arcanum of focus", "wizard oil", "mana oil" },
+        enchSummary = "Head/Legs: Arcanum of Focus (+8 SP) | Neck: +6 SP | Cloak: Subtlety | Wrist: Greater Spellpower/+7 Int | Chest/Feet: Mystic Rugged/Minor Speed | Gloves: Frost Power | 1H: +30 SP/Revelation | 2H: Spellblasting",
+        potSummary  = "Flask of Supreme Power, Elixir of Frost Power, Greater Arcane Elixir, Superior/Brilliant Wizard Oil, Greater Frost Prot, Major Mana Potion, Nightfin Soup",
+    },
+}
+
+local function GetActiveAHGuide()
+    local spec = NS.GetActiveSpec and NS.GetActiveSpec() or "ARCANE"
+    return SPEC_AH_GUIDE[spec] or SPEC_AH_GUIDE.ARCANE, spec
+end
+
+function Gear:GetAHMaxPriceCopper()
+    if VRKMageDB and type(VRKMageDB.gearAHMaxPrice) == "number" and VRKMageDB.gearAHMaxPrice > 0 then
+        return VRKMageDB.gearAHMaxPrice
+    end
+    if VRKMageDB and type(VRKMageDB.gearAHMaxSilver) == "number" and VRKMageDB.gearAHMaxSilver > 0 then
+        return VRKMageDB.gearAHMaxSilver * 100
+    end
+    return 5000 -- 50s default
+end
+
+function Gear:FormatPrice(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    if copper <= 0 then return "0c" end
+    local g = math.floor(copper / 10000)
+    local s = math.floor((copper % 10000) / 100)
+    local c = copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "|cffffd233g|r" end
+    if s > 0 then parts[#parts + 1] = s .. "|cffccccccs|r" end
+    if c > 0 and g == 0 then parts[#parts + 1] = c .. "|cffcc7744c|r" end
+    return table.concat(parts, " ")
+end
+
+function Gear:ParsePriceCopper(text)
+    if type(text) ~= "string" then return nil end
+    local s = string.lower((string.gsub(text, "%s+", "")))
+    if s == "" then return nil end
+    -- Bare number -> treat as silver for quick typing (e.g. "50" = 50s)
+    local bare = tonumber(s)
+    if bare and bare > 0 then
+        return math.floor(bare * 100)
+    end
+    local g = tonumber(string.match(s, "(%d+%.?%d*)g")) or 0
+    local sv = tonumber(string.match(s, "(%d+%.?%d*)s")) or 0
+    local c = tonumber(string.match(s, "(%d+)c")) or 0
+    local total = math.floor(g * 10000 + sv * 100 + c)
+    if total > 0 then return total end
+    return nil
+end
+
+function Gear:SetAHMaxPriceCopper(copper, silent)
+    copper = math.max(100, math.floor(tonumber(copper) or 5000))
+    if VRKMageDB then
+        VRKMageDB.gearAHMaxPrice = copper
+        VRKMageDB.gearAHMaxSilver = math.max(10, math.floor(copper / 100 + 0.5))
+    end
+    if self.ahBudgetBox and not self.ahBudgetBox:HasFocus() then
+        self.ahBudgetBox:SetText(self:FormatPricePlain(copper))
+    end
+    if not silent then
+        NS.Print("AH Upgrade max budget set to: |cffffd233" .. self:FormatPrice(copper) .. "|r")
+    end
+    self:RefreshAHUI()
+    if ahOpen then self:ScanAuctionHouse(false) end
+end
+
+function Gear:FormatPricePlain(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    local g = math.floor(copper / 10000)
+    local s = math.floor((copper % 10000) / 100)
+    local c = copper % 100
+    if g > 0 and s > 0 then return string.format("%dg%ds", g, s)
+    elseif g > 0 then return string.format("%dg", g)
+    elseif c > 0 then return string.format("%ds%dc", s, c)
+    else return string.format("%ds", s) end
+end
+
+function Gear:SetAHMaxPriceFromText(text)
+    local copper = self:ParsePriceCopper(text)
+    if not copper then
+        NS.Print("|cffff5555Invalid price!|r Examples: 50s, 1g, 1g50s, 75 (silver)")
+        return false
+    end
+    self:SetAHMaxPriceCopper(copper, false)
+    return true
+end
+
+function Gear:BuildItemLinkFromKey(itemKey)
+    if not itemKey then return nil end
+    local itemID = NS.Readable(itemKey.itemID)
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local suffix = NS.Readable(itemKey.itemSuffix) or 0
+    local iLvl = NS.Readable(itemKey.itemLevel) or 0
+    if type(suffix) == "number" and suffix ~= 0 then
+        return string.format("item:%d::::::%d::%d", itemID, suffix, iLvl)
+    end
+    return "item:" .. itemID
+end
+
+local function MatchesCategory(itemID, classID, subClassID, name, mode)
+    local low = type(name) == "string" and string.lower(name) or ""
+    local guide = GetActiveAHGuide()
+    if mode == "PORTS" then
+        if MAGE_PORT_REAGENT_IDS[itemID] then return true, "PORT*", 100 end
+        if string.find(low, "rune of teleportation", 1, true)
+            or string.find(low, "rune of portals", 1, true)
+            or string.find(low, "arcane powder", 1, true)
+            or string.find(low, "light feather", 1, true) then
+            return true, "PORT", 80
+        end
+        return false
+    elseif mode == "POTS" then
+        local specTag = guide.pots and guide.pots[itemID]
+        if specTag then
+            local prio = (specTag == "BEST" and 100) or (specTag == "FLASK" and 95) or (specTag == "FIRE" and 92) or (specTag == "MANA" and 85) or 75
+            return true, specTag .. "*", prio
+        end
+        -- classID 0 = Consumable (Potion=1, Elixir=2, Flask=3, Food&Drink=5)
+        if classID == 0 and (subClassID == 1 or subClassID == 2 or subClassID == 3 or subClassID == 5) then
+            local tag = (subClassID == 1 and "POT") or (subClassID == 2 and "ELIX") or (subClassID == 3 and "FLASK") or "FOOD"
+            return true, tag, 30
+        end
+        if string.find(low, "mana potion", 1, true)
+            or string.find(low, "arcane elixir", 1, true)
+            or string.find(low, "firepower", 1, true)
+            or string.find(low, "frost power", 1, true)
+            or string.find(low, "mageblood", 1, true)
+            or string.find(low, "elixir", 1, true)
+            or string.find(low, "healing potion", 1, true) then
+            return true, "POT", 40
+        end
+        return false
+    elseif mode == "ENCHANTS" then
+        local specTag = guide.enchants and guide.enchants[itemID]
+        if specTag then return true, specTag, 100 end
+        if guide.enchKeywords then
+            for i = 1, #guide.enchKeywords do
+                if string.find(low, guide.enchKeywords[i], 1, true) then
+                    return true, "ENCH*", 90
+                end
+            end
+        end
+        -- classID 0 sub 6 = Item Enhancement, classID 8 = Item Enhancement (modern)
+        if classID == 8 or (classID == 0 and subClassID == 6) then return true, "ENCH", 40 end
+        if string.find(low, "enchant ", 1, true)
+            or string.find(low, "scroll of enchant", 1, true)
+            or string.find(low, "wizard oil", 1, true)
+            or string.find(low, "mana oil", 1, true)
+            or string.find(low, "arcanum of", 1, true) then
+            return true, "ENCH", 50
+        end
+        return false
+    end
+    return false
+end
+
+local function GetSlotClassFilters(slotDef)
+    if not (Enum and Enum.ItemClass) then return nil end
+    if not slotDef then return nil end
+    if slotDef.isWand then
+        return { { classID = Enum.ItemClass.Weapon, subClassID = 19 } }
+    elseif slotDef.isWeapon then
+        return {
+            { classID = Enum.ItemClass.Weapon, subClassID = 10 }, -- Staff
+            { classID = Enum.ItemClass.Weapon, subClassID = 15 }, -- Dagger
+            { classID = Enum.ItemClass.Weapon, subClassID = 7 },  -- 1H Sword
+        }
+    elseif slotDef.slot == 2 or slotDef.slot == 11 or slotDef.slot == 12 or slotDef.slot == 13 or slotDef.slot == 14 or slotDef.slot == 17 then
+        return { { classID = Enum.ItemClass.Armor, subClassID = 0 } } -- Misc (Neck/Ring/Trinket/OH)
+    else
+        return { { classID = Enum.ItemClass.Armor, subClassID = 1 } } -- Cloth
+    end
+end
+
+function Gear:TriggerAHBrowse(mode)
+    ahFilterMode = mode or "ALL"
+    self:UpdateAHFilterHighlight()
+    if not (C_AuctionHouse and C_AuctionHouse.SendBrowseQuery) then
+        self:ScanAuctionHouse(true)
+        return
+    end
+    local searchStr = ""
+    local classFilters = nil
+    local sorts = {}
+    if Enum and Enum.AuctionHouseSortOrder then
+        sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
+    end
+    if string.sub(ahFilterMode, 1, 5) == "SLOT:" then
+        local slotID = tonumber(string.sub(ahFilterMode, 6))
+        local slotDef = slotID and AH_SLOT_BY_ID[slotID]
+        classFilters = GetSlotClassFilters(slotDef)
+        if slotDef then
+            NS.Print("|cff69ccf0[AH Advisor]|r Scanning AH for |cffffd233" .. slotDef.label .. "|r upgrades <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
+        end
+    elseif ahFilterMode == "POTS" then
+        searchStr = ""
+        if Enum and Enum.ItemClass then
+            classFilters = { { classID = Enum.ItemClass.Consumable } }
+        end
+        local _, specName = GetActiveAHGuide()
+        NS.Print("|cff69ccf0[AH Advisor - " .. specName .. "]|r Scanning AH for |cffffd233Potions / Elixirs / Flasks|r <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
+    elseif ahFilterMode == "ENCHANTS" then
+        searchStr = ""
+        if Enum and Enum.ItemClass then
+            local enhClass = Enum.ItemClass.ItemEnhancement or Enum.ItemClass.Consumable
+            classFilters = { { classID = enhClass } }
+        end
+        local _, specName = GetActiveAHGuide()
+        NS.Print("|cff69ccf0[AH Advisor - " .. specName .. "]|r Scanning AH for |cffffd233Enchants / Oils|r <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
+    elseif ahFilterMode == "PORTS" then
+        searchStr = "rune of"
+        NS.Print("|cff69ccf0[AH Advisor]|r Scanning AH for |cffffd233Portal & Mage Reagents|r <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
+    else
+        if Enum and Enum.ItemClass then
+            classFilters = {
+                { classID = Enum.ItemClass.Armor, subClassID = 1 },
+                { classID = Enum.ItemClass.Weapon, subClassID = 10 },
+                { classID = Enum.ItemClass.Weapon, subClassID = 15 },
+                { classID = Enum.ItemClass.Weapon, subClassID = 7 },
+                { classID = Enum.ItemClass.Weapon, subClassID = 19 },
+            }
+        end
+        NS.Print("|cff69ccf0[AH Advisor]|r Scanning AH for |cffffd233All Mage Upgrades|r <= " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. "...")
+    end
+    local query = {
+        searchString = searchStr,
+        sorts = sorts,
+        filters = {},
+        itemClassFilters = classFilters,
+    }
+    local ok = pcall(C_AuctionHouse.SendBrowseQuery, query)
+    if not ok then
+        self:ScanAuctionHouse(true)
+    end
+end
+
+function Gear:ScanAuctionHouse(printSummary)
+    local maxBudget = self:GetAHMaxPriceCopper()
+    local onlyCurLv = (not VRKMageDB) or (VRKMageDB.gearAHOnlyUsableLevel ~= false)
+    local pLvl = NS.Readable(UnitLevel and UnitLevel("player")) or 60
+    local isCategory = (ahFilterMode == "POTS" or ahFilterMode == "ENCHANTS" or ahFilterMode == "PORTS")
+    local targetSlotDef = nil
+    if string.sub(ahFilterMode, 1, 5) == "SLOT:" then
+        targetSlotDef = AH_SLOT_BY_ID[tonumber(string.sub(ahFilterMode, 6))]
+    end
+
+    local found = {}
+    local dedup = {}
+    local scanned = 0
+    local uncached = 0
+
+    local function Consider(itemID, link, price, qty, keyName)
+        if type(price) ~= "number" or price <= 0 or price > maxBudget then return end
+        -- #4 Ignore list check
+        if VRKMageDB and VRKMageDB.ahIgnoreList and itemID and VRKMageDB.ahIgnoreList[itemID] then return end
+        scanned = scanned + 1
+        local info = GetItemInfoSafe(link)
+        -- #5 Track historical lowest AH price
+        if VRKMageDB and itemID and price > 0 then
+            VRKMageDB.ahPriceHistory = VRKMageDB.ahPriceHistory or {}
+            local prev = VRKMageDB.ahPriceHistory[itemID]
+            if not prev or price < prev then VRKMageDB.ahPriceHistory[itemID] = price end
+        end
+        local minQual = (VRKMageDB and tonumber(VRKMageDB.ahMinQuality)) or 0
+        if not info then
+            if C_Item and C_Item.RequestLoadItemDataByID and type(itemID) == "number" then
+                pcall(C_Item.RequestLoadItemDataByID, itemID)
+            end
+            -- Fallback info for consumables/reagents when item name came from browse key
+            if isCategory and keyName then
+                local okM, matchTag, prio = MatchesCategory(itemID, nil, nil, keyName, ahFilterMode)
+                if okM then
+                    local dk = tostring(itemID)
+                    if not dedup[dk] or price < dedup[dk].price then
+                        dedup[dk] = {
+                            kind = "ITEM", tag = matchTag, prio = prio or 0, link = link, name = keyName,
+                            icon = "Interface\\Icons\\INV_Misc_QuestionMark",
+                            price = price, qty = qty or 1, pct = 0, diff = 0, itemID = itemID,
+                        }
+                    end
+                end
+            else
+                uncached = uncached + 1
+            end
+            return
+        end
+
+        if isCategory then
+            local okM, matchTag, prio = MatchesCategory(itemID, info.classID, info.subClassID, info.name, ahFilterMode)
+            if okM then
+                local dk = tostring(itemID)
+                if not dedup[dk] or price < dedup[dk].price then
+                    dedup[dk] = {
+                        kind = "ITEM", tag = matchTag, prio = prio or 0, link = info.link, name = info.name,
+                        icon = info.icon, price = price, qty = qty or 1, pct = 0, diff = 0, itemID = itemID,
+                    }
+                end
+            end
+            return
+        end
+
+        -- Gear upgrade evaluation (#6 Min Quality filter)
+        if minQual > 0 and (info.quality or 1) < minQual then return end
+        if targetSlotDef and not targetSlotDef.loc[info.equipLoc] then return end
+        if onlyCurLv and info.reqLevel > pLvl then return end
+        local cmp = self:Compare(info.link)
+        if cmp and cmp.verdict == "UPGRADE" then
+            local dk = NS.GetItemKeyNoEnchant(info.link) or tostring(itemID)
+            if not dedup[dk] or price < dedup[dk].price then
+                -- #10 Exact stat delta vs replaced slot
+                local eqLink = cmp.replaceSlot and GetEquippedLinkSafe(cmp.replaceSlot) or nil
+                local eqScoreRes = eqLink and self:ScoreItem(eqLink) or nil
+                local eqSt = eqScoreRes and eqScoreRes.stats or {}
+                local cSt = cmp.cand and cmp.cand.stats or {}
+                local deltaParts = {}
+                local function AddD(lbl, cVal, eVal)
+                    local d = (cVal or 0) - (eVal or 0)
+                    if d ~= 0 then deltaParts[#deltaParts + 1] = string.format("%s %+d", lbl, d) end
+                end
+                AddD("SP", cSt.spellPower, eqSt.spellPower)
+                AddD("Int", cSt.intellect, eqSt.intellect)
+                AddD("Hit%", cSt.spellHitPct, eqSt.spellHitPct)
+                AddD("Crit%", cSt.spellCritPct, eqSt.spellCritPct)
+                -- #9 Duplicate Unique detection
+                local ownedCnt = itemID and NS.GetItemCountSafe(itemID, true) or 0
+                local dupUnique = (cSt.isUnique == true and ownedCnt > 0)
+                -- #2 Steal flag: >=10% upgrade under 25s
+                local isSteal = (cmp.pct >= 10.0 and price <= 2500 and not dupUnique)
+                -- #1 Value-for-gold (% per 10s)
+                local valPer10s = (price > 0) and (cmp.pct / (price / 1000)) or 0
+                -- #7 Enchant cost warning on small upgrade for enchantable slot
+                local enchWarn = (cmp.pct < 5.0 and (cmp.replaceSlot == 1 or cmp.replaceSlot == 5 or cmp.replaceSlot == 7 or cmp.replaceSlot == 9 or cmp.replaceSlot == 10 or cmp.replaceSlot == 16))
+                dedup[dk] = {
+                    kind = "GEAR",
+                    tag = AH_SLOT_SHORT[info.equipLoc] or "Gear",
+                    link = info.link, name = info.name, icon = info.icon,
+                    price = price, qty = qty or 1,
+                    pct = cmp.pct, diff = cmp.diff, reqLevel = info.reqLevel,
+                    reqTooHigh = cmp.reqLevelTooHigh, itemID = itemID,
+                    deltaText = table.concat(deltaParts, ", "),
+                    dupUnique = dupUnique,
+                    isSteal = isSteal,
+                    valPer10s = valPer10s,
+                    enchWarn = enchWarn,
+                    histLow = (VRKMageDB and VRKMageDB.ahPriceHistory and VRKMageDB.ahPriceHistory[itemID]) or price,
+                }
+            end
+        end
+    end
+
+    -- 1. Modern 12.0+ C_AuctionHouse BrowseResults
+    if C_AuctionHouse and C_AuctionHouse.GetBrowseResults then
+        local okR, results = pcall(C_AuctionHouse.GetBrowseResults)
+        if okR and type(results) == "table" then
+            for i = 1, #results do
+                local r = results[i]
+                local key = r and r.itemKey
+                local itemID = key and NS.Readable(key.itemID)
+                local minPrice = r and NS.Readable(r.minPrice)
+                local qty = r and NS.Readable(r.totalQuantity) or 1
+                if itemID and type(minPrice) == "number" and minPrice > 0 then
+                    local link = self:BuildItemLinkFromKey(key)
+                    local keyName = nil
+                    if isCategory and C_AuctionHouse.GetItemKeyInfo then
+                        local okK, ki = pcall(C_AuctionHouse.GetItemKeyInfo, key)
+                        if okK and type(ki) == "table" then keyName = NS.Readable(ki.itemName) end
+                    end
+                    if link then Consider(itemID, link, minPrice, qty, keyName) end
+                end
+            end
+        end
+    end
+
+    -- 2. Classic Auction API fallback
+    if #found == 0 and GetNumAuctionItems and GetAuctionItemLink and GetAuctionItemInfo then
+        local num = NS.Readable(GetNumAuctionItems("list")) or 0
+        if type(num) == "number" and num > 0 then
+            for i = 1, num do
+                local okL, link = pcall(GetAuctionItemLink, "list", i)
+                link = okL and NS.Readable(link) or nil
+                if link then
+                    local okI, name, _, count, _, _, _, _, _, _, buyout = pcall(GetAuctionItemInfo, "list", i)
+                    if okI then
+                        buyout = NS.Readable(buyout) or 0
+                        count = NS.Readable(count) or 1
+                        local itemID = NS.GetItemIDFromLink(link)
+                        if itemID and buyout > 0 then
+                            local unitPrice = (count > 1) and math.floor(buyout / count) or buyout
+                            Consider(itemID, link, isCategory and unitPrice or buyout, count, NS.Readable(name))
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local sortByValue = VRKMageDB and VRKMageDB.ahSortMode == "VALUE"
+    for _, entry in pairs(dedup) do found[#found + 1] = entry end
+    table.sort(found, function(a, b)
+        if a.kind == "GEAR" and b.kind == "GEAR" then
+            if sortByValue then
+                if math.abs((a.valPer10s or 0) - (b.valPer10s or 0)) > 0.05 then return (a.valPer10s or 0) > (b.valPer10s or 0) end
+            elseif math.abs(a.pct - b.pct) > 0.1 then
+                return a.pct > b.pct
+            end
+        elseif (a.prio or 0) ~= (b.prio or 0) then
+            return (a.prio or 0) > (b.prio or 0)
+        end
+        return a.price < b.price
+    end)
+
+    ahResults = found
+    if VRKMageDB then
+        VRKMageDB.ahUpgradeCache = {}
+        for i = 1, math.min(15, #found) do
+            local e = found[i]
+            VRKMageDB.ahUpgradeCache[i] = { link = e.link, name = e.name, price = e.price, pct = e.pct, tag = e.tag, kind = e.kind }
+        end
+        VRKMageDB.ahUpgradeMeta = {
+            time = date and date("%H:%M") or "",
+            scanned = scanned,
+            budget = maxBudget,
+            mode = ahFilterMode,
+        }
+    end
+
+    -- Schedule one delayed re-scan if uncached items were requested
+    if uncached > 0 and not ahPendingRescan and C_Timer and C_Timer.After then
+        ahPendingRescan = true
+        C_Timer.After(0.9, function()
+            ahPendingRescan = false
+            if ahOpen then self:ScanAuctionHouse(false) end
+        end)
+    end
+
+    self:UpdateAHPanel()
+    if printSummary then self:PrintAHUpgrades() end
+end
+
+function Gear:PrintAHUpgrades()
+    local meta = VRKMageDB and VRKMageDB.ahUpgradeMeta
+    local list = (#ahResults > 0) and ahResults or (VRKMageDB and VRKMageDB.ahUpgradeCache) or {}
+    local budget = self:GetAHMaxPriceCopper()
+    NS.Print(string.format("|cff69ccf0=== VRK AH Upgrades (<= %s) ===|r %s",
+        self:FormatPrice(budget),
+        meta and ("|cff888899[" .. tostring(meta.mode or "ALL") .. " @ " .. tostring(meta.time or "") .. "]|r") or ""))
+    if #list == 0 then
+        NS.Print("  No matching items found under budget. Open the AH and click a slot or category, or run |cffffd233/vrkmage ahscan|r.")
+        return
+    end
+    for i = 1, math.min(12, #list) do
+        local e = list[i]
+        if e.kind == "GEAR" then
+            NS.Print(string.format("  %d. %s |cff22ff66+%.1f%%|r [%s] — |cffffd233%s|r", i, e.link or e.name or "?", e.pct or 0, e.tag or "Gear", self:FormatPrice(e.price or 0)))
+        else
+            NS.Print(string.format("  %d. %s |cff88bbff[%s]|r — |cffffd233%s|r", i, e.link or e.name or "?", e.tag or "Item", self:FormatPrice(e.price or 0)))
+        end
+    end
+end
+
+function Gear:PrintAHSpecGuide()
+    local guide, spec = GetActiveAHGuide()
+    local sm = NS.GetSpecMeta and NS.GetSpecMeta(spec) or { hex = "|cff69ccf0", name = spec }
+    NS.Print(string.format("%s=== VRK %s Mage AH Priority Guide ===|r", sm.hex, sm.name))
+    NS.Print("  |cffffd233Stats:|r " .. guide.statsTip)
+    NS.Print("  |cff88bbffPots/Elixirs:|r " .. guide.potSummary)
+    NS.Print("  |cffcc88ffEnchants/Oils:|r " .. guide.enchSummary)
+    NS.Print("  |cff33ff99Ports/Reagents:|r Rune of Teleportation, Rune of Portals, Arcane Powder, Light Feather")
+    NS.Print("  |cff888899Current AH Budget:|r " .. self:FormatPrice(self:GetAHMaxPriceCopper()) .. " (change with /vrkmage ahmax 50s)")
+end
+
+function Gear:RefreshAHUI()
+    local guide, spec = GetActiveAHGuide()
+    local sm = NS.GetSpecMeta and NS.GetSpecMeta(spec) or { hex = "|cff69ccf0", name = spec }
+    if self.ahTitle then
+        self.ahTitle:SetText(string.format("%sVRK %s AH|r |cffffd233(<= %s)|r", sm.hex, sm.name, self:FormatPrice(self:GetAHMaxPriceCopper())))
+    end
+    if self.ahSpecTip then
+        self.ahSpecTip:SetText(guide.statsTip)
+    end
+    if self.ahBudgetBox and not self.ahBudgetBox:HasFocus() then
+        self.ahBudgetBox:SetText(self:FormatPricePlain(self:GetAHMaxPriceCopper()))
+    end
+    if self.ahLvBtn then
+        local onlyCur = (not VRKMageDB) or (VRKMageDB.gearAHOnlyUsableLevel ~= false)
+        self.ahLvBtn:SetText(onlyCur and "Cur Lv" or "All Lv")
+    end
+    if self.ahToggleBtn then
+        self.ahToggleBtn:SetShown(ahOpen and (not VRKMageDB or VRKMageDB.gearAHScanEnabled ~= false))
+    end
+    if self.ahPanel and VRKMageDB and VRKMageDB.gearAHScanEnabled == false then
+        self.ahPanel:Hide()
+    end
+    self:UpdateExtraWindowArrows("AUCTION_HOUSE_SHOW")
+end
+
+function Gear:UpdateAHFilterHighlight()
+    if not self.ahSlotButtons then return end
+    for i = 1, #self.ahSlotButtons do
+        local b = self.ahSlotButtons[i]
+        local active = (ahFilterMode == ("SLOT:" .. b.slotID))
+        if b.selBorder then b.selBorder:SetShown(active) end
+    end
+    if self.ahCatButtons then
+        for mode, btn in pairs(self.ahCatButtons) do
+            btn:SetEnabled(ahFilterMode ~= mode)
+        end
+    end
+end
+
+function Gear:UpdateAHSlotIcons()
+    if not self.ahSlotButtons then return end
+    for i = 1, #self.ahSlotButtons do
+        local b = self.ahSlotButtons[i]
+        local tex = GetInventoryItemTexture and NS.Readable(GetInventoryItemTexture("player", b.slotID))
+        b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+        b.icon:SetDesaturated(tex == nil)
+    end
+end
+
+function Gear:UpdateAHPanel()
+    if not self.ahPanel then return end
+    self:RefreshAHUI()
+    self:UpdateAHSlotIcons()
+    self:UpdateAHFilterHighlight()
+    if not self.ahRows then return end
+
+    local count = #ahResults
+    local playerMoney = (GetMoney and NS.Readable(GetMoney())) or 0
+    if self.ahCashLbl then
+        self.ahCashLbl:SetText("Bag: " .. self:FormatPrice(playerMoney))
+    end
+    if self.ahStatus then
+        local label = (ahFilterMode == "ALL" and "All Gear") or (ahFilterMode == "POTS" and "Pots/Elixirs")
+            or (ahFilterMode == "ENCHANTS" and "Enchants/Oils") or (ahFilterMode == "PORTS" and "Ports/Reagents")
+            or ((AH_SLOT_BY_ID[tonumber(string.sub(ahFilterMode, 6))] or {}).label) or ahFilterMode
+        local ignCnt = 0
+        if VRKMageDB and VRKMageDB.ahIgnoreList then
+            for _ in pairs(VRKMageDB.ahIgnoreList) do ignCnt = ignCnt + 1 end
+        end
+        local ignStr = ignCnt > 0 and (" |cff888899(Ign:" .. ignCnt .. ")|r") or ""
+        if count > 0 then
+            self.ahStatus:SetText(string.format("|cff33ff99%d|r hit(s) for |cffffd233%s|r <= %s%s", count, label, self:FormatPrice(self:GetAHMaxPriceCopper()), ignStr))
+        else
+            self.ahStatus:SetText(string.format("|cff9999aa0 hits for %s <= %s (click slot/Scan)|r%s", label, self:FormatPrice(self:GetAHMaxPriceCopper()), ignStr))
+        end
+    end
+
+    for i = 1, #self.ahRows do
+        local row = self.ahRows[i]
+        local e = ahResults[i]
+        if e then
+            row.entry = e
+            row.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            row.name:SetText(e.link or e.name or "?")
+            if e.kind == "GEAR" then
+                if e.dupUnique then
+                    row.badge:SetText("|cffff4444UNIQ!|r")
+                elseif e.isSteal then
+                    row.badge:SetText(string.format("|cffff66ff★+%.0f%%|r", e.pct or 0))
+                elseif VRKMageDB and VRKMageDB.ahSortMode == "VALUE" then
+                    row.badge:SetText(string.format("|cff33ff99%.1f/s|r", (e.valPer10s or 0) / 10))
+                else
+                    row.badge:SetText(string.format("|cff22ff66+%.0f%%|r", e.pct or 0))
+                end
+            else
+                row.badge:SetText("|cff88bbff" .. (e.tag or "") .. "|r")
+            end
+            if e.price and playerMoney > 0 and e.price > playerMoney then
+                row.price:SetText("|cffff6666" .. self:FormatPricePlain(e.price) .. "|r")
+            else
+                row.price:SetText(self:FormatPrice(e.price or 0))
+            end
+            if e.isSteal then row:SetBackdropColor(0.22, 0.10, 0.28, 0.90)
+            elseif e.dupUnique then row:SetBackdropColor(0.25, 0.08, 0.08, 0.85)
+            else row:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50) end
+            row:Show()
+        else
+            row.entry = nil
+            row:Hide()
+        end
+    end
+end
+
+function Gear:ShowAHShareWindow()
+    if not self.ahShareFrame then
+        local sf = CreateFrame("Frame", "VRKMageAHShareFrame", UIParent, "BackdropTemplate")
+        sf:SetSize(380, 170); sf:SetPoint("CENTER"); sf:SetFrameStrata("DIALOG")
+        sf:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        sf:SetBackdropColor(0.05, 0.05, 0.12, 0.96); sf:SetBackdropBorderColor(0.55, 0.45, 0.95, 1)
+        local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades — Copy / Share (Ctrl+C)")
+        local cb = CreateFrame("Button", nil, sf, "UIPanelCloseButton"); cb:SetSize(22, 22); cb:SetPoint("TOPRIGHT", -2, -2)
+        local eb = CreateFrame("EditBox", nil, sf)
+        eb:SetMultiLine(true); eb:SetAutoFocus(true); eb:SetFontObject("ChatFontNormal")
+        eb:SetPoint("TOPLEFT", 12, -30); eb:SetPoint("BOTTOMRIGHT", -12, 12)
+        eb:SetScript("OnEscapePressed", function() sf:Hide() end)
+        sf.box = eb; self.ahShareFrame = sf
+    end
+    local lines = {}
+    for i = 1, math.min(10, #ahResults) do
+        local e = ahResults[i]
+        lines[#lines + 1] = string.format("%d. %s %s — %s", i, e.name or "?", e.kind == "GEAR" and string.format("(+%.0f%%)", e.pct or 0) or ("[" .. (e.tag or "") .. "]"), self:FormatPricePlain(e.price or 0))
+    end
+    self.ahShareFrame.box:SetText(#lines > 0 and table.concat(lines, "\n") or "No AH upgrades scanned yet.")
+    self.ahShareFrame:Show(); self.ahShareFrame.box:HighlightText()
+end
+
+function Gear:ApplyAHCompactMode()
+    if not self.ahPanel then return end
+    local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
+    if self.ahSlotButtons then
+        for i = 1, #self.ahSlotButtons do self.ahSlotButtons[i]:SetShown(not compact) end
+    end
+    if self.ahSlotLbl then self.ahSlotLbl:SetShown(not compact) end
+    if self.ahPresetRow then self.ahPresetRow:SetShown(not compact) end
+    local topY = compact and -94 or -200
+    if self.ahStatus then self.ahStatus:ClearAllPoints(); self.ahStatus:SetPoint("TOPLEFT", 10, topY + 32) end
+    if self.ahCashLbl then self.ahCashLbl:ClearAllPoints(); self.ahCashLbl:SetPoint("TOPRIGHT", -10, topY + 32) end
+    if self.ahColHdr then self.ahColHdr:ClearAllPoints(); self.ahColHdr:SetPoint("TOPLEFT", 10, topY + 17) end
+    if self.ahRows then
+        for i = 1, #self.ahRows do
+            self.ahRows[i]:ClearAllPoints()
+            self.ahRows[i]:SetPoint("TOPLEFT", 10, topY - (i - 1) * 24)
+        end
+    end
+    if self.ahCatButtons then
+        for _, btn in pairs(self.ahCatButtons) do
+            local _, _, _, xOfs = btn:GetPoint(1)
+            btn:ClearAllPoints(); btn:SetPoint("TOPLEFT", xOfs or 10, compact and -56 or -144)
+        end
+    end
+    self.ahPanel:SetSize(356, compact and 384 or 498)
+    if self.ahCompactBtn then self.ahCompactBtn:SetText(compact and "Full" or "Compact") end
+end
+
+function Gear:PrintMissingEnchantsAndScan()
+    local missing = {}
+    for i = 1, #ENCHANTABLE_SLOTS do
+        local es = ENCHANTABLE_SLOTS[i]
+        local link = GetEquippedLinkSafe(es.id)
+        if link and NS.GetItemEnchantID(link) == 0 then
+            local info = GetItemInfoSafe(link)
+            if info and (info.quality or 0) >= 2 then
+                missing[#missing + 1] = es.name
+            end
+        end
+    end
+    if #missing > 0 then
+        NS.Print("|cffffcc33[Enchant Gaps]|r Unenchanted: " .. table.concat(missing, ", ") .. " — scanning AH enchants!")
+        self:TriggerAHBrowse("ENCHANTS")
+    else
+        NS.Print("|cff33ff99[Enchant Gaps]|r All equipped green/blue/epic slots are enchanted!")
+    end
+end
+
+function Gear:CheckLoginReagentStock()
+    local pots = 0
+    for i = 1, #NS.MANA_POTION_IDS do pots = pots + NS.GetItemCountSafe(NS.MANA_POTION_IDS[i]) end
+    local rPort = NS.GetItemCountSafe(17032)
+    local powder = NS.GetItemCountSafe(17020)
+    local low = {}
+    if pots < 5 then low[#low + 1] = "Mana Pots (" .. pots .. ")" end
+    if rPort < 5 then low[#low + 1] = "Rune of Portals (" .. rPort .. ")" end
+    if powder < 5 then low[#low + 1] = "Arcane Powder (" .. powder .. ")" end
+    if #low > 0 then
+        NS.Print("|cffffaa33[Low Stock Warning]|r " .. table.concat(low, ", ") .. " — restock before dungeon/raid!")
+    end
+end
+
+function Gear:InitAHPanel()
+    if self.ahPanel then
+        local anchor = AuctionHouseFrame or AuctionFrame
+        if anchor then
+            self.ahPanel:ClearAllPoints()
+            self.ahPanel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+            if self.ahToggleBtn then
+                self.ahToggleBtn:ClearAllPoints()
+                self.ahToggleBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -24, 2)
+            end
+        end
+        self:ApplyAHCompactMode()
+        self:UpdateAHPanel()
+        return
+    end
+
+    local anchor = AuctionHouseFrame or AuctionFrame or UIParent
+    local p = CreateFrame("Frame", "VRKMageAHUpgradePanel", UIParent, "BackdropTemplate")
+    p:SetSize(356, 486)
+    p:SetFrameStrata("HIGH")
+    p:SetClampedToScreen(true)
+    p:SetMovable(true); p:EnableMouse(true); p:RegisterForDrag("LeftButton")
+    p:SetScript("OnDragStart", p.StartMoving); p:SetScript("OnDragStop", p.StopMovingOrSizing)
+    p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    p:SetBackdropColor(0.05, 0.04, 0.11, 0.97); p:SetBackdropBorderColor(0.55, 0.40, 0.95, 0.98)
+    if anchor ~= UIParent then p:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+    else p:SetPoint("CENTER", UIParent, "CENTER", 220, 0) end
+
+    local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", 10, -10)
+    self.ahTitle = title
+
+    local compactBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    compactBtn:SetSize(56, 18); compactBtn:SetPoint("TOPRIGHT", -28, -7); compactBtn:SetText("Compact")
+    compactBtn:SetScript("OnClick", function()
+        if VRKMageDB then VRKMageDB.ahCompactMode = not VRKMageDB.ahCompactMode end
+        Gear:ApplyAHCompactMode()
+    end)
+    self.ahCompactBtn = compactBtn
+
+    local codexBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    codexBtn:SetSize(48, 18); codexBtn:SetPoint("RIGHT", compactBtn, "LEFT", -3, 0); codexBtn:SetText("Codex")
+    codexBtn:SetScript("OnClick", function()
+        if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end
+    end)
+    self.ahCodexBtn = codexBtn
+
+    local rmBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    rmBtn:SetSize(58, 18); rmBtn:SetPoint("RIGHT", codexBtn, "LEFT", -3, 0); rmBtn:SetText("Roadmap")
+    rmBtn:SetScript("OnClick", function()
+        if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end
+    end)
+    self.ahRoadmapBtn = rmBtn
+
+    local closeBtn = CreateFrame("Button", nil, p, "UIPanelCloseButton")
+    closeBtn:SetSize(22, 22); closeBtn:SetPoint("TOPRIGHT", -3, -3)
+    closeBtn:SetScript("OnClick", function() p:Hide() end)
+
+    -- Toggle tab button docked on AuctionHouseFrame
+    local tabBtn = CreateFrame("Button", "VRKMageAHToggleBtn", UIParent, "UIPanelButtonTemplate")
+    tabBtn:SetSize(116, 22); tabBtn:SetText("VRK Upgrades")
+    tabBtn:SetFrameStrata("HIGH")
+    if anchor ~= UIParent then tabBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -24, 2)
+    else tabBtn:SetPoint("TOP", p, "TOP", 0, 24) end
+    tabBtn:SetScript("OnClick", function()
+        if p:IsShown() then p:Hide() else Gear:UpdateAHPanel(); p:Show() end
+    end)
+    self.ahToggleBtn = tabBtn
+
+    -- Row 1: Max Budget EditBox + Set + Cur Lv + Scan + Share
+    local maxLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    maxLbl:SetPoint("TOPLEFT", 10, -32); maxLbl:SetText("Max:")
+    local eb = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+    eb:SetSize(58, 20); eb:SetPoint("LEFT", maxLbl, "RIGHT", 6, 0); eb:SetAutoFocus(false)
+    eb:SetText(self:FormatPricePlain(self:GetAHMaxPriceCopper()))
+    eb:SetScript("OnEnterPressed", function(selfBox)
+        selfBox:ClearFocus(); Gear:SetAHMaxPriceFromText(selfBox:GetText())
+    end)
+    eb:SetScript("OnEscapePressed", function(selfBox) selfBox:ClearFocus(); selfBox:SetText(Gear:FormatPricePlain(Gear:GetAHMaxPriceCopper())) end)
+    self.ahBudgetBox = eb
+
+    local setBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    setBtn:SetSize(36, 20); setBtn:SetPoint("LEFT", eb, "RIGHT", 4, 0); setBtn:SetText("Set")
+    setBtn:SetScript("OnClick", function() eb:ClearFocus(); Gear:SetAHMaxPriceFromText(eb:GetText()) end)
+
+    local lvBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    lvBtn:SetSize(52, 20); lvBtn:SetPoint("LEFT", setBtn, "RIGHT", 4, 0)
+    lvBtn:SetScript("OnClick", function()
+        if VRKMageDB then VRKMageDB.gearAHOnlyUsableLevel = (VRKMageDB.gearAHOnlyUsableLevel == false) end
+        Gear:RefreshAHUI(); Gear:ScanAuctionHouse(false)
+    end)
+    self.ahLvBtn = lvBtn
+
+    local scanBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    scanBtn:SetSize(46, 20); scanBtn:SetPoint("LEFT", lvBtn, "RIGHT", 4, 0); scanBtn:SetText("Scan")
+    scanBtn:SetScript("OnClick", function() Gear:TriggerAHBrowse(ahFilterMode) end)
+
+    local shareBtn = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    shareBtn:SetSize(48, 20); shareBtn:SetPoint("LEFT", scanBtn, "RIGHT", 4, 0); shareBtn:SetText("Share")
+    shareBtn:SetScript("OnClick", function() Gear:ShowAHShareWindow() end)
+
+    -- Row 2: Presets (Solo/Dung/Raid) + Sort Toggle + Min Quality Filter
+    local presetRow = CreateFrame("Frame", nil, p)
+    presetRow:SetSize(336, 22); presetRow:SetPoint("TOPLEFT", 10, -54)
+    self.ahPresetRow = presetRow
+    local presets = { { "Solo 30s", 3000 }, { "Dung 1g", 10000 }, { "Raid 5g", 50000 } }
+    local px = 0
+    for i = 1, #presets do
+        local pr = presets[i]
+        local pb = CreateFrame("Button", nil, presetRow, "UIPanelButtonTemplate")
+        pb:SetSize(60, 19); pb:SetPoint("TOPLEFT", px, 0); pb:SetText(pr[1])
+        pb:SetScript("OnClick", function() Gear:SetAHMaxPriceCopper(pr[2], false) end)
+        px = px + 63
+    end
+    local sortBtn = CreateFrame("Button", nil, presetRow, "UIPanelButtonTemplate")
+    sortBtn:SetSize(72, 19); sortBtn:SetPoint("TOPLEFT", px, 0)
+    local function RefreshSortLbl() sortBtn:SetText((VRKMageDB and VRKMageDB.ahSortMode == "VALUE") and "Sort: %/s" or "Sort: +%") end
+    RefreshSortLbl()
+    sortBtn:SetScript("OnClick", function()
+        if VRKMageDB then VRKMageDB.ahSortMode = (VRKMageDB.ahSortMode == "VALUE") and "PCT" or "VALUE" end
+        RefreshSortLbl(); Gear:ScanAuctionHouse(false)
+    end)
+    px = px + 75
+    local qNames = { [0] = "Q:All", [2] = "Q:Grn+", [3] = "Q:Blu+", [4] = "Q:Epic" }
+    local qBtn = CreateFrame("Button", nil, presetRow, "UIPanelButtonTemplate")
+    qBtn:SetSize(64, 19); qBtn:SetPoint("TOPLEFT", px, 0)
+    local function RefreshQLbl() qBtn:SetText(qNames[(VRKMageDB and VRKMageDB.ahMinQuality) or 0] or "Q:All") end
+    RefreshQLbl()
+    qBtn:SetScript("OnClick", function()
+        if VRKMageDB then
+            local cur = VRKMageDB.ahMinQuality or 0
+            VRKMageDB.ahMinQuality = (cur == 0 and 2) or (cur == 2 and 3) or (cur == 3 and 4) or 0
+        end
+        RefreshQLbl(); Gear:ScanAuctionHouse(false)
+    end)
+
+    -- Row 3: PaperDoll Slot Grid
+    local slotLbl = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    slotLbl:SetPoint("TOPLEFT", 10, -78); slotLbl:SetText("Click a slot to scan AH for upgrades:")
+    self.ahSlotLbl = slotLbl
+    self.ahSlotButtons = {}
+    local cols = 10
+    for i = 1, #AH_SLOT_DEFS do
+        local def = AH_SLOT_DEFS[i]
+        local col = (i - 1) % cols
+        local row = math.floor((i - 1) / cols)
+        local b = CreateFrame("Button", nil, p)
+        b:SetSize(30, 30)
+        b:SetPoint("TOPLEFT", 10 + col * 33, -92 - row * 32)
+        b.slotID = def.slot
+        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.12, 0.12, 0.22, 0.92)
+        local icon = b:CreateTexture(nil, "ARTWORK"); icon:SetPoint("TOPLEFT", 1, -1); icon:SetPoint("BOTTOMRIGHT", -1, 1); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.icon = icon
+        local sel = b:CreateTexture(nil, "OVERLAY"); sel:SetAllPoints(); sel:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); sel:SetBlendMode("ADD"); sel:SetVertexColor(0.25, 1.0, 0.5, 1.0); sel:Hide()
+        b.selBorder = sel
+        b:SetScript("OnClick", function() Gear:TriggerAHBrowse("SLOT:" .. def.slot) end)
+        b:SetScript("OnEnter", function(selfB)
+            GameTooltip:SetOwner(selfB, "ANCHOR_RIGHT")
+            local eqLink = GetEquippedLinkSafe(def.slot)
+            if eqLink then pcall(GameTooltip.SetHyperlink, GameTooltip, eqLink)
+            else GameTooltip:SetText(def.label .. " (Empty)") end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("|cff22ff66Click to scan AH for " .. def.label .. " upgrades|r")
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        self.ahSlotButtons[i] = b
+    end
+
+    -- Row 4: Quick Category Buttons
+    self.ahCatButtons = {}
+    local cats = {
+        { mode = "ALL",      text = "All",      w = 38 },
+        { mode = "WEAKEST",  text = "Weak",     w = 46 },
+        { mode = "ENCHGAPS", text = "EnchGap",  w = 60 },
+        { mode = "POTS",     text = "Pots",     w = 46 },
+        { mode = "ENCHANTS", text = "Enchants", w = 64 },
+        { mode = "PORTS",    text = "Ports",    w = 46 },
+    }
+    local cx = 10
+    for i = 1, #cats do
+        local c = cats[i]
+        local cb = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+        cb:SetSize(c.w, 20); cb:SetPoint("TOPLEFT", cx, -144); cb:SetText(c.text)
+        if c.mode == "WEAKEST" then
+            cb:SetScript("OnClick", function()
+                local slotDef, score = Gear:GetWeakestSlot()
+                if slotDef then
+                    NS.Print(string.format("|cff69ccf0[AH Advisor]|r Weakest slot: |cffffd233%s|r (score %.1f) — scanning AH!", slotDef.label, score or 0))
+                    Gear:TriggerAHBrowse("SLOT:" .. slotDef.slot)
+                else Gear:TriggerAHBrowse("ALL") end
+            end)
+        elseif c.mode == "ENCHGAPS" then
+            cb:SetScript("OnClick", function() Gear:PrintMissingEnchantsAndScan() end)
+        else
+            cb:SetScript("OnClick", function() Gear:TriggerAHBrowse(c.mode) end)
+        end
+        self.ahCatButtons[c.mode] = cb
+        cx = cx + c.w + 4
+    end
+
+    -- Status line + live player gold
+    local status = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    status:SetPoint("TOPLEFT", 10, -168); status:SetWidth(235); status:SetJustifyH("LEFT")
+    self.ahStatus = status
+    local cashLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    cashLbl:SetPoint("TOPRIGHT", -10, -168); cashLbl:SetJustifyH("RIGHT")
+    self.ahCashLbl = cashLbl
+
+    -- Column header bar for the recommendation table
+    local colHdr = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    colHdr:SetSize(336, 15); colHdr:SetPoint("TOPLEFT", 10, -182)
+    colHdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    colHdr:SetBackdropColor(0.14, 0.12, 0.26, 0.90)
+    local hItem = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hItem:SetPoint("LEFT", 24, 0); hItem:SetText("Item")
+    local hGain = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hGain:SetPoint("RIGHT", -72, 0); hGain:SetText("Gain/Tag")
+    local hPrice = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hPrice:SetPoint("RIGHT", -6, 0); hPrice:SetText("Price")
+    self.ahColHdr = colHdr
+
+    -- Row 5: 10 Recommendation Rows (upgraded width + Right-Click Ignore + Rich Tooltip!)
+    self.ahRows = {}
+    for i = 1, 10 do
+        local r = CreateFrame("Button", nil, p, "BackdropTemplate")
+        r:SetSize(336, 22)
+        r:SetPoint("TOPLEFT", 10, -188 - (i - 1) * 24)
+        r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+        r:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50)
+        local icon = r:CreateTexture(nil, "ARTWORK"); icon:SetSize(19, 19); icon:SetPoint("LEFT", 2, 0); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = icon
+        local nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        nm:SetPoint("LEFT", icon, "RIGHT", 4, 0); nm:SetWidth(182); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
+        local bgTxt = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        bgTxt:SetPoint("LEFT", nm, "RIGHT", 2, 0); bgTxt:SetWidth(54); bgTxt:SetJustifyH("RIGHT"); r.badge = bgTxt
+        local pr = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        pr:SetPoint("RIGHT", -4, 0); pr:SetWidth(68); pr:SetJustifyH("RIGHT"); r.price = pr
+        r:SetScript("OnEnter", function(selfR)
+            selfR:SetBackdropColor(0.22, 0.25, 0.42, 0.96)
+            local e = selfR.entry
+            if e and e.link then
+                GameTooltip:SetOwner(selfR, "ANCHOR_RIGHT")
+                pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
+                GameTooltip:AddLine(" ")
+                if e.deltaText and e.deltaText ~= "" then
+                    GameTooltip:AddLine("|cff69ccf0Stat Delta:|r " .. e.deltaText)
+                end
+                if e.histLow and e.histLow > 0 then
+                    GameTooltip:AddLine("|cffffd233Hist Low:|r " .. Gear:FormatPrice(e.histLow) .. "  |  |cff33ff99Now:|r " .. Gear:FormatPrice(e.price or 0))
+                end
+                if e.enchWarn then
+                    GameTooltip:AddLine("|cffffaa33Note:|r Small upgrade (<5%) — consider re-enchant cost!")
+                end
+                if e.dupUnique then
+                    GameTooltip:AddLine("|cffff4444WARNING: Duplicate Unique item already owned!|r")
+                end
+                if e.isSteal then
+                    GameTooltip:AddLine("|cffff66ff★ STEAL! >=10% upgrade under 25s!|r")
+                end
+                GameTooltip:AddLine("|cff888899Right-Click row to hide/ignore item.|r")
+                GameTooltip:Show()
+            end
+        end)
+        r:SetScript("OnLeave", function(selfR)
+            local e = selfR.entry
+            if e and e.isSteal then selfR:SetBackdropColor(0.22, 0.10, 0.28, 0.90)
+            elseif e and e.dupUnique then selfR:SetBackdropColor(0.25, 0.08, 0.08, 0.85)
+            else selfR:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50) end
+            GameTooltip:Hide()
+        end)
+        r:SetScript("OnClick", function(selfR, btn)
+            local e = selfR.entry
+            if not e then return end
+            if btn == "RightButton" then
+                if e.itemID and VRKMageDB then
+                    VRKMageDB.ahIgnoreList = VRKMageDB.ahIgnoreList or {}
+                    VRKMageDB.ahIgnoreList[e.itemID] = true
+                    NS.Print("|cff888899[AH Ignore]|r Hidden " .. (e.link or e.name or "item") .. " (clear: /vrkmage ahignore reset)")
+                    Gear:ScanAuctionHouse(false)
+                end
+            elseif IsShiftKeyDown and IsShiftKeyDown() and ChatEdit_InsertLink and e.link then
+                ChatEdit_InsertLink(e.link)
+            elseif C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and e.name then
+                local sorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
+                pcall(C_AuctionHouse.SendBrowseQuery, { searchString = e.name, sorts = sorts, filters = {} })
+            end
+        end)
+        r:Hide()
+        self.ahRows[i] = r
+    end
+
+    local hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("BOTTOMLEFT", 10, 8); hint:SetText("LClick: Search | Shift: Link | RClick: Ignore")
+    local specTip = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    specTip:SetPoint("BOTTOMLEFT", 10, 22); specTip:SetWidth(336); specTip:SetJustifyH("LEFT"); specTip:SetTextColor(0.65, 0.85, 1.0)
+    self.ahSpecTip = specTip
+
+    p:Hide()
+    self.ahPanel = p
+    self:ApplyAHCompactMode()
+    self:UpdateAHPanel()
+end
+
+function Gear:OnAuctionHouseEvent(event)
+    if VRKMageDB and VRKMageDB.gearAHScanEnabled == false then
+        if self.ahPanel then self.ahPanel:Hide() end
+        if self.ahToggleBtn then self.ahToggleBtn:Hide() end
+        return
+    end
+    if event == "AUCTION_HOUSE_SHOW" then
+        ahOpen = true
+        -- Restore last cached results immediately so the table isn't blank on reopen
+        if #ahResults == 0 and VRKMageDB and type(VRKMageDB.ahUpgradeCache) == "table" and #VRKMageDB.ahUpgradeCache > 0 then
+            for i = 1, #VRKMageDB.ahUpgradeCache do ahResults[i] = VRKMageDB.ahUpgradeCache[i] end
+        end
+        self:InitAHPanel()
+        if self.ahToggleBtn then self.ahToggleBtn:Show() end
+        if self.ahPanel then self.ahPanel:Show() end
+        self:UpdateAHSlotIcons()
+        self:ScanAuctionHouse(false)
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        ahOpen = false
+        if self.ahPanel then self.ahPanel:Hide() end
+        if self.ahToggleBtn then self.ahToggleBtn:Hide() end
+    elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" or event == "AUCTION_ITEM_LIST_UPDATE" then
+        if ahOpen then
+            C_Timer.After(0.15, function()
+                if ahOpen then
+                    self:UpdateExtraWindowArrows("AUCTION_HOUSE_SHOW")
+                    self:ScanAuctionHouse(false)
+                end
+            end)
+        end
+    end
+end
+
+function Gear:GetWeakestSlot()
+    local spec = NS.GetActiveSpec()
+    local mhRes = select(3, GetEquippedScore(16, spec))
+    local using2H = mhRes and mhRes.info and mhRes.info.equipLoc == "INVTYPE_2HWEAPON"
+    local bestDef, bestScore = nil, 999999
+    for i = 1, #AH_SLOT_DEFS do
+        local def = AH_SLOT_DEFS[i]
+        if not (using2H and def.slot == 17) then
+            local sc = GetEquippedScore(def.slot, spec) or 0
+            if sc < bestScore then
+                bestScore = sc
+                bestDef = def
+            end
+        end
+    end
+    return bestDef, bestScore
+end
+
+-- #3 Pre-Pull Weapon Oil & Spec Elixir/Flask Check (runs on READY_CHECK & /vrkmage prepbuffs)
+function Gear:CheckPullBuffs(buffs, forcePrint)
+    local spec = NS.GetActiveSpec()
+    local sm = NS.GetSpecMeta(spec)
+    local missing = {}
+
+    -- Check Weapon Oil (main-hand temporary enchant) + #34 <10 min expiration warning
+    local hasMH, mhExp = false, 0
+    if GetWeaponEnchantInfo then
+        local okW, hm, expMs = pcall(GetWeaponEnchantInfo)
+        hasMH = okW and (NS.Readable(hm) == true) or false
+        mhExp = okW and (tonumber(NS.Readable(expMs)) or 0) or 0
+    end
+    if not hasMH then
+        missing[#missing + 1] = "Weapon Oil (Superior/Brilliant Wizard or Mana Oil)"
+    elseif mhExp > 0 and mhExp < 600000 then
+        missing[#missing + 1] = string.format("Weapon Oil (%dm left!)", math.ceil(mhExp / 60000))
+    end
+
+    -- Check Spec Elixir / Flask in active player buffs table or via C_UnitAuras
+    local hasFlaskOrElixir = false
+    local wantedNames = (spec == "FIRE" and { "supreme power", "greater firepower", "firepower", "arcane elixir" })
+        or (spec == "FROST" and { "supreme power", "frost power", "arcane elixir" })
+        or { "supreme power", "distilled wisdom", "arcane elixir", "mageblood", "sages" }
+    if type(buffs) == "table" then
+        for bName in pairs(buffs) do
+            if type(bName) == "string" then
+                local low = string.lower(bName)
+                for i = 1, #wantedNames do
+                    if string.find(low, wantedNames[i], 1, true) then
+                        hasFlaskOrElixir = true
+                        break
+                    end
+                end
+            end
+            if hasFlaskOrElixir then break end
+        end
+    end
+    if not hasFlaskOrElixir then
+        local rec = (spec == "FIRE" and "Elixir of Greater Firepower / Flask")
+            or (spec == "FROST" and "Elixir of Frost Power / Flask")
+            or "Greater Arcane Elixir / Flask"
+        missing[#missing + 1] = rec
+    end
+
+    if #missing > 0 then
+        NS.Print(string.format("%s[Pre-Pull %s]|r Missing: |cffffaa33%s|r", sm.hex, sm.name, table.concat(missing, " + ")))
+    elseif forcePrint then
+        NS.Print(string.format("%s[Pre-Pull %s]|r |cff33ff99Weapon Oil & Spec Elixir/Flask active!|r", sm.hex, sm.name))
     end
 end
 

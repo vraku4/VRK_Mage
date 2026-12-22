@@ -66,12 +66,22 @@ function MM:Init()
     btn:SetScript("OnClick", function(_, mouseBtn)
         if isDragging then return end
         if mouseBtn == "LeftButton" then
-            if IsShiftKeyDown and IsShiftKeyDown() then
+            if IsControlKeyDown and IsControlKeyDown() then
+                if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end
+            elseif IsShiftKeyDown and IsShiftKeyDown() then
                 if NS.Procs then NS.Procs.testEndTime = GetTime() + 6; if NS.Core then NS.Core:ScanAuras() end end
             else
                 if NS.Options then NS.Options:Toggle() end
             end
         elseif mouseBtn == "RightButton" and VRKMageDB then
+            if IsControlKeyDown and IsControlKeyDown() then
+                if NS.ForeverGuideSuite then NS.ForeverGuideSuite:ToggleStatusPill() end
+                return
+            end
+            if IsShiftKeyDown and IsShiftKeyDown() and NS.SocialUXAndAccessV2 and NS.SocialUXAndAccessV2.ToggleMinimapFlyout then
+                NS.SocialUXAndAccessV2:ToggleMinimapFlyout(selfBtn)
+                return
+            end
             VRKMageDB.locked = not VRKMageDB.locked
             if NS.Procs then NS.Procs.testEndTime = (not VRKMageDB.locked) and (GetTime() + 20) or 0 end
             if NS.Core then NS.Core:ApplyAllSettings(); NS.Core:ScanAuras() end
@@ -93,7 +103,10 @@ function MM:Init()
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine("|cff69ccf0Left-Click:|r Open / Close GUI", 0.9, 0.9, 0.9)
         GameTooltip:AddLine("|cff69ccf0Right-Click:|r Lock / Unlock HUD Frames", 0.9, 0.9, 0.9)
+        GameTooltip:AddLine("|cff69ccf0Ctrl + Left-Click:|r Open Forever Codex (7 Tabs)", 0.9, 0.9, 0.9)
+        GameTooltip:AddLine("|cff69ccf0Ctrl + Right-Click:|r Toggle Status Pill", 0.9, 0.9, 0.9)
         GameTooltip:AddLine("|cff69ccf0Shift + Left-Click:|r Test Proc Flash", 0.9, 0.9, 0.9)
+        GameTooltip:AddLine("|cff69ccf0Shift + Right-Click:|r Quick Flyout Menu (#1510)", 0.9, 0.9, 0.9)
         GameTooltip:AddLine("|cffaaaaaaDrag:|r Move around Minimap", 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)

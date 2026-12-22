@@ -477,7 +477,12 @@ function CB:OnUpdate()
             tickFlashFade = 0.28
         end
 
-        if rem <= 0.25 then
+        -- #1266 Evocation Early-Cancel Marker (>=92% mana)
+        local isEvo = string.find(string.lower(chanName or ""), "evocation", 1, true) ~= nil
+        local _, _, evoMP = NS.GetPlayerManaSafe()
+        if isEvo and (evoMP or 0) >= 92 then
+            self.chanTimer:SetText("|cff33ff99CANCEL! " .. math.floor(evoMP) .. "%|r")
+        elseif rem <= 0.25 then
             self.chanTimer:SetText("|cff22ff66CAST!|r")
         else
             self.chanTimer:SetText(string.format("%d/%d %.1fs", curTick, chanTicks, rem))
@@ -491,10 +496,17 @@ function CB:OnUpdate()
         local dur = math.max(0.1, castEnd - castStart)
         local rem = math.max(0, castEnd - now)
         self.castFrame:SetValue(math.min(1, 1 - (rem / dur)))
+        -- #1263 Latency Safe-Zone MS display
+        local msTag = ""
+        if GetNetStats then
+            local okN, _, _, _, wms = pcall(GetNetStats)
+            wms = okN and NS.Readable(wms) or nil
+            if type(wms) == "number" and wms > 0 then msTag = string.format(" [%dms]", wms) end
+        end
         if rem <= 0.25 then
-            self.castTimer:SetText("|cff22ff66QUEUE!|r")
+            self.castTimer:SetText("|cff22ff66QUEUE!|r" .. msTag)
         else
-            self.castTimer:SetText(string.format("%.1fs", rem))
+            self.castTimer:SetText(string.format("%.1fs%s", rem, msTag))
         end
         if rem <= 0 then
             self:OnCastStop()
