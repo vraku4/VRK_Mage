@@ -479,7 +479,8 @@ function QS:PostRow(entry)
         end
     elseif C_AuctionHouse and C_AuctionHouse.PostItem then
         -- Modern 12.0+ C_AuctionHouse.PostItem takes 5 args: (itemLocation, duration, quantity, bid, buyout)
-        ok, retVal = pcall(C_AuctionHouse.PostItem, loc, duration, stackQty, unitPrice, unitPrice)
+        -- Pass bid = nil for buyout-only listings (matches Blizzard AH buyout-only table!).
+        ok, retVal = pcall(C_AuctionHouse.PostItem, loc, duration, stackQty, nil, unitPrice)
         if ok then
             NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r [%s, %s]%s",
                 entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h",
@@ -1024,14 +1025,35 @@ function QS:Init()
     self.frame = f
     self:Reflow()
 
-    -- Dedicated lightweight UI_ERROR_MESSAGE listener to capture exact Blizzard AH post errors
+    -- Dedicated lightweight AH error listener (captures modern C_AuctionHouse errors too!)
     local errF = CreateFrame("Frame")
     errF:RegisterEvent("UI_ERROR_MESSAGE")
-    errF:SetScript("OnEvent", function(_, _, a1, a2)
-        if not ahOpen or not QS._lastPostTime or not GetTime or (GetTime() - QS._lastPostTime) > 2.0 then return end
-        local msg = NS.Readable(a2) or (type(NS.Readable(a1)) == "string" and NS.Readable(a1)) or nil
-        if type(msg) == "string" and msg ~= "" then
-            QS._lastPostError = msg
+    pcall(errF.RegisterEvent, errF, "AUCTION_HOUSE_SHOW_ERROR")
+    pcall(errF.RegisterEvent, errF, "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED")
+    pcall(errF.RegisterEvent, errF, "AUCTION_HOUSE_AUCTION_CREATED")
+    errF:SetScript("OnEvent", function(_, ev, a1, a2)
+        if not ahOpen then return end
+        if ev == "AUCTION_HOUSE_SHOW_ERROR" then
+            local code = NS.Readable(a1)
+            local name = tostring(code)
+            if Enum and Enum.AuctionHouseError then
+                for k, v in pairs(Enum.AuctionHouseError) do
+                    if v == code then name = k .. " (" .. tostring(code) .. ")"; break end
+                end
+            end
+            QS._lastPostError = "AH_ERROR: " .. name
+            NS.Print("|cffff5555[Quick Sell AH Error]|r " .. name)
+        elseif ev == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then
+            QS._lastPostError = "THROTTLED_MESSAGE_DROPPED"
+            NS.Print("|cffffaa33[Quick Sell]|r AH throttled/dropped the post request — wait 1-2s.")
+        elseif ev == "AUCTION_HOUSE_AUCTION_CREATED" then
+            QS._lastPostError = nil
+        elseif ev == "UI_ERROR_MESSAGE" then
+            if not QS._lastPostTime or not GetTime or (GetTime() - QS._lastPostTime) > 2.0 then return end
+            local msg = NS.Readable(a2) or (type(NS.Readable(a1)) == "string" and NS.Readable(a1)) or nil
+            if type(msg) == "string" and msg ~= "" then
+                QS._lastPostError = msg
+            end
         end
     end)
 end
