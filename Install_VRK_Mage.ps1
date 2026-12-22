@@ -99,6 +99,22 @@ if (-not (Test-Path $addonsDir)) {
     Write-Host "[OK] Created AddOns directory: $addonsDir" -ForegroundColor Green
 }
 
+# Auto-backup SavedVariables (VRK_Mage.lua) before updating!
+$wtfRoot = Join-Path $wowPath "WTF\Account"
+if (Test-Path $wtfRoot) {
+    $svFiles = Get-ChildItem -Path $wtfRoot -Filter "VRK_Mage.lua" -Recurse -ErrorAction SilentlyContinue
+    if ($svFiles) {
+        $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+        $backupDir = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "VRK_Mage_Backups\$stamp"
+        New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+        foreach ($sv in $svFiles) {
+            $safeName = ($sv.FullName -replace '[:\\\/]', '_')
+            Copy-Item -Path $sv.FullName -Destination (Join-Path $backupDir $safeName) -Force
+        }
+        Write-Host "[OK] Backed up $($svFiles.Count) SavedVariables file(s) -> $backupDir" -ForegroundColor Green
+    }
+}
+
 $targetDir = Join-Path $addonsDir $AddonName
 $hasGit = $null -ne (Get-Command git -ErrorAction SilentlyContinue)
 $updated = $false

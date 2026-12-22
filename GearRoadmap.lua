@@ -385,47 +385,46 @@ function RM:SelectBracket(idx)
     end
 end
 
+function RM:ApplyTheme()
+    if self.frame then self:SelectBracket(self.selectedBracket or DetectBracketForPlayer()) end
+    if self.zygorFrame then self:UpdateZygorTracker() end
+end
+
 function RM:Init()
     if self.frame then return end
+    local UI = NS.UITheme
+
     local f = CreateFrame("Frame", "VRKMageGearRoadmap", UIParent, "BackdropTemplate")
-    f:SetSize(780, 520); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+    f:SetSize(780, 536); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    f:SetBackdropColor(0.04, 0.04, 0.09, 0.98); f:SetBackdropBorderColor(0.50, 0.38, 0.92, 1.0)
     if UISpecialFrames then
         local exists = false
         for i = 1, #UISpecialFrames do if UISpecialFrames[i] == "VRKMageGearRoadmap" then exists = true end end
         if not exists then table.insert(UISpecialFrames, "VRKMageGearRoadmap") end
     end
 
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -12)
-    self.title = title
+    local hdr = UI.SkinWindow(f, "|cff69ccf0VRK Gear Roadmap|r |cffffd233Lv 1–60|r", "1st / 2nd / 3rd BiS & AH options for every level bracket", { headerH = 44 })
+    self.title = f.vrkTitle
 
-    local myLvBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    myLvBtn:SetSize(82, 22); myLvBtn:SetPoint("TOPRIGHT", -34, -10); myLvBtn:SetText("My Level")
-    myLvBtn:SetScript("OnClick", function() RM:SelectBracket(DetectBracketForPlayer()) end)
+    local myLvBtn = UI.CreateFlatButton(hdr, 78, 22, "My Level", function() RM:SelectBracket(DetectBracketForPlayer()) end, false)
+    myLvBtn:SetPoint("RIGHT", f.vrkClose, "LEFT", -6, 0)
 
-    local miniBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    miniBtn:SetSize(92, 22); miniBtn:SetPoint("RIGHT", myLvBtn, "LEFT", -6, 0); miniBtn:SetText("Zygor Tracker")
-    miniBtn:SetScript("OnClick", function() RM:ToggleZygorTracker() end)
-
-    local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    closeBtn:SetSize(24, 24); closeBtn:SetPoint("TOPRIGHT", -5, -6)
+    local miniBtn = UI.CreateFlatButton(hdr, 94, 22, "Zygor Tracker", function() RM:ToggleZygorTracker() end, true)
+    miniBtn:SetPoint("RIGHT", myLvBtn, "LEFT", -6, 0)
 
     local tipTxt = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    tipTxt:SetPoint("TOPLEFT", 16, -34); tipTxt:SetWidth(730); tipTxt:SetJustifyH("LEFT")
+    tipTxt:SetPoint("TOPLEFT", 16, -52); tipTxt:SetWidth(748); tipTxt:SetJustifyH("LEFT")
     self.tipTxt = tipTxt
 
-    -- Left Sidebar: 8 Level Brackets
+    -- Left Sidebar: 8 Level Brackets (flat border!)
     self.bracketBtns = {}
     for i = 1, #BRACKETS do
         local br = BRACKETS[i]
         local b = CreateFrame("Button", nil, f, "BackdropTemplate")
         b:SetSize(124, 48)
-        b:SetPoint("TOPLEFT", 14, -58 - (i - 1) * 53)
-        b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+        b:SetPoint("TOPLEFT", 14, -74 - (i - 1) * 53)
+        UI.SetFlatBorder(b, 0.08, 0.08, 0.14, 0.92, 0.28, 0.25, 0.45, 0.72)
         local l1 = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         l1:SetPoint("TOPLEFT", 8, -8); l1:SetText(br.label)
         local l2 = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -436,7 +435,7 @@ function RM:Init()
 
     -- Column Header Bar
     local hdr = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    hdr:SetSize(618, 20); hdr:SetPoint("TOPLEFT", 146, -58)
+    hdr:SetSize(618, 20); hdr:SetPoint("TOPLEFT", 146, -74)
     hdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
     hdr:SetBackdropColor(0.14, 0.12, 0.28, 0.95)
     local function AddH(txt, x)
@@ -453,10 +452,8 @@ function RM:Init()
     for i = 1, 8 do
         local r = CreateFrame("Frame", nil, f, "BackdropTemplate")
         r:SetSize(618, 50)
-        r:SetPoint("TOPLEFT", 146, -80 - (i - 1) * 53)
-        r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-        r:SetBackdropColor(0.08, 0.08, 0.15, (i % 2 == 0) and 0.92 or 0.72)
-        r:SetBackdropBorderColor(0.24, 0.22, 0.40, 0.65)
+        r:SetPoint("TOPLEFT", 146, -96 - (i - 1) * 53)
+        UI.SetFlatBorder(r, 0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.74, 0.24, 0.22, 0.40, 0.65)
 
         local sIcon = r:CreateTexture(nil, "ARTWORK"); sIcon:SetSize(28, 28); sIcon:SetPoint("LEFT", 6, 0); sIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.slotIcon = sIcon
         local sName = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -475,12 +472,11 @@ function RM:Init()
         local ahS = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         ahS:SetPoint("TOPLEFT", ahN, "BOTTOMLEFT", 0, -4); ahS:SetWidth(104); ahS:SetJustifyH("LEFT"); ahS:SetWordWrap(false); r.ahSrc = ahS
 
-        local ahBtn = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-        ahBtn:SetSize(48, 22); ahBtn:SetPoint("RIGHT", -6, 0); ahBtn:SetText("AH")
-        ahBtn:SetScript("OnClick", function()
+        local ahBtn = UI.CreateFlatButton(r, 46, 22, "AH", function()
             if r.entry and r.entry.ah then SearchAHForName(r.entry.ah.name)
             elseif r.entry and r.entry.bis1 then SearchAHForName(r.entry.bis1.name) end
-        end)
+        end, true)
+        ahBtn:SetPoint("RIGHT", -6, 0)
 
         r:EnableMouse(true)
         r:SetScript("OnEnter", function(selfR)
@@ -570,7 +566,12 @@ function RM:UpdateZygorTracker()
     self.zCurEntry = cur
 
     local tag = eq and " |cff22ff66[EQ]|r" or (owned and " |cff69ccf0[OWN]|r" or (manualDone and " |cff33ff99[✓]|r" or ""))
-    self.zStepTitle:SetText(string.format("%s: |cffffd233%s|r%s", cur.name, cur.bis1.name, tag))
+    -- #26 Zone-match indicator when player is inside the dungeon for the active step!
+    local zoneLow = string.lower(NS.Readable(GetRealZoneText and GetRealZoneText()) or "")
+    local srcLow = string.lower(cur.bis1.src or "")
+    local inZone = (zoneLow ~= "" and (string.find(srcLow, zoneLow, 1, true) ~= nil))
+    local zoneBadge = inZone and " |cff22ff66★HERE!|r" or ""
+    self.zStepTitle:SetText(string.format("%s: |cffffd233%s|r%s%s", cur.name, cur.bis1.name, tag, zoneBadge))
     self.zStepSrc:SetText("|cff88bbffDrop/Src:|r " .. cur.bis1.src)
     self.zStepAlt:SetText("|cff9999aaAH:|r " .. (cur.ah and cur.ah.name or "-") .. "  |cff777788(Alt: " .. (cur.bis2 and cur.bis2.name or "-") .. ")|r")
     self.zDoneBtn:SetText(isDone and "✓ Done" or "Mark Done")
@@ -579,23 +580,24 @@ end
 
 function RM:ToggleZygorTracker()
     if not self.zygorFrame then
+        local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageZygorTracker", UIParent, "BackdropTemplate")
-        f:SetSize(306, 134); f:SetPoint("RIGHT", UIParent, "RIGHT", -24, 100); f:SetFrameStrata("MEDIUM")
+        f:SetSize(310, 140); f:SetPoint("RIGHT", UIParent, "RIGHT", -24, 100); f:SetFrameStrata("MEDIUM")
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.04, 0.10, 0.95); f:SetBackdropBorderColor(0.45, 0.85, 0.55, 0.95)
+        UI.SetFlatBorder(f, 0.045, 0.045, 0.085, 0.97, 0.35, 0.90, 0.55, 0.90)
+        local zTop = f:CreateTexture(nil, "OVERLAY")
+        zTop:SetHeight(2); zTop:SetPoint("TOPLEFT", 1, -1); zTop:SetPoint("TOPRIGHT", -1, -1); zTop:SetColorTexture(0.35, 0.90, 0.55, 0.95)
 
         local zTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         zTitle:SetPoint("TOPLEFT", 10, -8); self.zTitle = zTitle
 
         local closeB = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-        closeB:SetSize(18, 18); closeB:SetPoint("TOPRIGHT", -2, -2)
+        closeB:SetSize(18, 18); closeB:SetPoint("TOPRIGHT", -2, -3)
         closeB:SetScript("OnClick", function() f:Hide() end)
 
-        local expandB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        expandB:SetSize(44, 16); expandB:SetPoint("RIGHT", closeB, "LEFT", -2, 0); expandB:SetText("Full")
-        expandB:SetScript("OnClick", function() RM:Toggle() end)
+        local expandB = UI.CreateFlatButton(f, 44, 16, "Full", function() RM:Toggle() end, false)
+        expandB:SetPoint("RIGHT", closeB, "LEFT", -3, 0)
 
         -- Zygor-style Progress Bar
         local bar = CreateFrame("StatusBar", nil, f, "BackdropTemplate")
@@ -632,56 +634,61 @@ function RM:ToggleZygorTracker()
         sAlt:SetPoint("TOPLEFT", sSrc, "BOTTOMLEFT", 0, -3); sAlt:SetWidth(238); sAlt:SetJustifyH("LEFT"); sAlt:SetWordWrap(false)
         self.zStepAlt = sAlt
 
-        -- Bottom Action Row (< | > | AH | Info | Mark Done)
-        local prevB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        prevB:SetSize(28, 22); prevB:SetPoint("BOTTOMLEFT", 10, 8); prevB:SetText("<")
-        prevB:SetScript("OnClick", function()
+        -- Bottom Action Row (< | > | AH | Source | Mark Done) — modern flat buttons!
+        local prevB = UI.CreateFlatButton(f, 28, 22, "<", function()
             RM.zygorStep = math.max(1, (RM.zygorStep or 1) - 1)
             RM:UpdateZygorTracker()
-        end)
+        end, false)
+        prevB:SetPoint("BOTTOMLEFT", 10, 8)
 
-        local nextB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        nextB:SetSize(28, 22); nextB:SetPoint("LEFT", prevB, "RIGHT", 4, 0); nextB:SetText(">")
-        nextB:SetScript("OnClick", function()
+        local nextB = UI.CreateFlatButton(f, 28, 22, ">", function()
             local steps = RM:GetZygorSteps(RM.zygorBracket or DetectBracketForPlayer())
             RM.zygorStep = math.min(#steps, (RM.zygorStep or 1) + 1)
             RM:UpdateZygorTracker()
-        end)
+        end, false)
+        nextB:SetPoint("LEFT", prevB, "RIGHT", 4, 0)
 
-        local ahB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        ahB:SetSize(52, 22); ahB:SetPoint("LEFT", nextB, "RIGHT", 6, 0); ahB:SetText("AH")
-        ahB:SetScript("OnClick", function()
+        local ahB = UI.CreateFlatButton(f, 48, 22, "AH", function()
             if RM.zCurEntry and RM.zCurEntry.ah then SearchAHForName(RM.zCurEntry.ah.name)
             elseif RM.zCurEntry then SearchAHForName(RM.zCurEntry.bis1.name) end
-        end)
+        end, true)
+        ahB:SetPoint("LEFT", nextB, "RIGHT", 6, 0)
 
-        local srcB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        srcB:SetSize(64, 22); srcB:SetPoint("LEFT", ahB, "RIGHT", 4, 0); srcB:SetText("Source")
-        srcB:SetScript("OnClick", function()
+        local srcB = UI.CreateFlatButton(f, 62, 22, "Source", function()
             if RM.zCurEntry then
                 NS.Print(string.format("|cff69ccf0[VRK Guide]|r |cffffd233%s|r -> %s  |  Alt: %s  |  AH: %s",
                     RM.zCurEntry.bis1.name, RM.zCurEntry.bis1.src,
                     (RM.zCurEntry.bis2 and RM.zCurEntry.bis2.name or "-"),
                     (RM.zCurEntry.ah and RM.zCurEntry.ah.name or "-")))
             end
-        end)
+        end, false)
+        srcB:SetPoint("LEFT", ahB, "RIGHT", 4, 0)
 
-        local doneB = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        doneB:SetSize(96, 22); doneB:SetPoint("BOTTOMRIGHT", -10, 8); doneB:SetText("Mark Done")
-        doneB:SetScript("OnClick", function()
+        local doneB = UI.CreateFlatButton(f, 98, 22, "Mark Done", function()
             if not RM.zCurEntry then return end
             VRKMageDB = VRKMageDB or {}
             VRKMageDB.roadmapDone = VRKMageDB.roadmapDone or {}
             local key = RM.zCurEntry.bis1.id or RM.zCurEntry.name
             local nowDone = not VRKMageDB.roadmapDone[key]
             VRKMageDB.roadmapDone[key] = nowDone or nil
+            RM.lastDoneKey = key
             if nowDone then
                 local steps = RM:GetZygorSteps(RM.zygorBracket or DetectBracketForPlayer())
                 if (RM.zygorStep or 1) < #steps then RM.zygorStep = (RM.zygorStep or 1) + 1 end
             end
             RM:UpdateZygorTracker()
-        end)
+        end, true)
+        doneB:SetPoint("BOTTOMRIGHT", -10, 8)
         self.zDoneBtn = doneB
+
+        local undoB = UI.CreateFlatButton(f, 22, 16, "↺", function()
+            if RM.lastDoneKey and VRKMageDB and VRKMageDB.roadmapDone then
+                VRKMageDB.roadmapDone[RM.lastDoneKey] = nil
+                RM.lastDoneKey = nil
+                RM:UpdateZygorTracker()
+            end
+        end, false)
+        undoB:SetPoint("RIGHT", expandB, "LEFT", -3, 0)
 
         f:Hide()
         self.zygorFrame = f

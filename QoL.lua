@@ -151,9 +151,13 @@ end
 function QoL:GenerateRecommendedMacros(force)
     if InCombatLockdown and InCombatLockdown() then NS.Print("Cannot create macros during combat!"); return end
     local spec = NS.GetActiveSpec()
+    local sm = NS.GetSpecMeta and NS.GetSpecMeta(spec) or { hex = "|cff69ccf0", name = spec }
     local burstBody
-    if spec == "FIRE" then burstBody = "#showtooltip Combustion\n/cast Combustion\n/use 13\n/use 14\n/cast Fireball"
-    elseif spec == "FROST" then burstBody = "#showtooltip Icy Veins\n/cast Icy Veins\n/use 13\n/use 14\n/cast Frostbolt"
+    if spec == "FIRE" then
+        burstBody = "#showtooltip Combustion\n/cast Combustion\n/use 13\n/use 14\n/cast Fireball"
+    elseif spec == "FROST" then
+        local cd = NS.IsSpellKnownByName("Icy Veins") and "Icy Veins" or "Cold Snap"
+        burstBody = "#showtooltip " .. cd .. "\n/cast " .. cd .. "\n/use 13\n/use 14\n/cast Frostbolt"
     else
         local main = NS.IsSpellKnownByName("Arcane Wrath") and "Arcane Wrath" or "Arcane Blast"
         burstBody = "#showtooltip Arcane Power\n/cast Arcane Power\n/cast Presence of Mind\n/use 13\n/use 14\n/cast " .. main
@@ -165,10 +169,9 @@ function QoL:GenerateRecommendedMacros(force)
         or (NS.IsSpellKnownByName("Conjure Mana Jade") and "Conjure Mana Jade")
         or "Conjure Mana Agate"
 
+    -- 1. Shared Essential Mage Macros (created for every spec)
     local defs = {
         { name = "VRK_Burst",    icon = "INV_MISC_QUESTIONMARK", body = burstBody },
-        { name = "VRK_AB",       icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Blast\n/cast [nochanneling:Arcane Missiles] Arcane Blast" },
-        { name = "VRK_AM",       icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Missiles\n/cast [nochanneling:Arcane Missiles] Arcane Missiles" },
         { name = "VRK_Gem",      icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip\n/cast [mod:shift] " .. bestGem .. "\n/stopmacro [mod:shift]\n/use item:22044\n/use item:8008\n/use item:8007\n/use item:5513\n/use item:5514" },
         { name = "VRK_CS",       icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Counterspell\n/stopcasting\n/cast [@mouseover,harm,nodead][] Counterspell" },
         { name = "VRK_FocusCS",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Counterspell\n/stopcasting\n/cast [@focus,harm,nodead][] Counterspell" },
@@ -176,18 +179,51 @@ function QoL:GenerateRecommendedMacros(force)
         { name = "VRK_Block",    icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Ice Block\n/stopcasting\n/cancelaura Ice Block\n/cast Ice Block" },
         { name = "VRK_Blink",    icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Blink\n/stopcasting\n/cast Blink" },
         { name = "VRK_Decurse",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Remove Lesser Curse\n/cast [@mouseover,help,nodead][help,nodead][@player] Remove Lesser Curse" },
-        { name = "VRK_R1FB",     icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Frostbolt(Rank 1)\n/cast Frostbolt(Rank 1)" },
-        { name = "VRK_R1Bliz",   icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Blizzard(Rank 1)\n/cast Blizzard(Rank 1)" },
         { name = "VRK_StopWand", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Shoot\n/stopcasting\n/cast !Shoot" },
+        { name = "VRK_R1AE",     icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Explosion(Rank 1)\n/cast Arcane Explosion(Rank 1)" },
+        { name = "VRK_WaterFood",icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip\n/use [mod:shift] item:22895\n/use [mod:shift] item:8076\n/use [mod:shift] item:8075\n/use [mod:shift] item:1487\n/use [nomod] item:8079\n/use [nomod] item:8078\n/use [nomod] item:8077\n/use [nomod] item:3772" },
+        { name = "VRK_SlowFall", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Slow Fall\n/stopcasting\n/cast [@mouseover,help,nodead][@player] Slow Fall" },
         { name = "VRK_Scroll",   icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Comprehend Scroll\n/click VRKMageScrollBtn" },
     }
+    if NS.IsSpellKnownByName("Spellsteal") then
+        defs[#defs + 1] = { name = "VRK_Steal", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Spellsteal\n/stopcasting\n/cast [@mouseover,harm,nodead][] Spellsteal" }
+    end
+
+    -- 2. Spec-Specific Macro Pack (ONLY adds macros for your active spec!)
+    if spec == "ARCANE" then
+        defs[#defs + 1] = { name = "VRK_AB",      icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Blast\n/cast [nochanneling:Arcane Missiles] Arcane Blast" }
+        defs[#defs + 1] = { name = "VRK_AM",      icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Missiles\n/cast [nochanneling:Arcane Missiles] Arcane Missiles" }
+        defs[#defs + 1] = { name = "VRK_ABWand",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Blast\n/cast [nomod] Arcane Blast; !Shoot" }
+        defs[#defs + 1] = { name = "VRK_Evo",     icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Evocation\n/stopcasting\n/cast Evocation" }
+        if NS.IsSpellKnownByName("Arcane Wrath") then
+            defs[#defs + 1] = { name = "VRK_Wrath", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Arcane Wrath\n/cast [nochanneling:Arcane Missiles] Arcane Wrath" }
+        end
+    elseif spec == "FIRE" then
+        defs[#defs + 1] = { name = "VRK_FBWand",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Fireball\n/cast [nomod] Fireball; !Shoot" }
+        defs[#defs + 1] = { name = "VRK_Scorch",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Scorch\n/cast Scorch" }
+        defs[#defs + 1] = { name = "VRK_FBlast",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Fire Blast\n/stopcasting\n/cast [@mouseover,harm,nodead][] Fire Blast" }
+        defs[#defs + 1] = { name = "VRK_Pyro",    icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Pyroblast\n/cast [nomod] Pyroblast\n/cast [mod:shift] Presence of Mind\n/cast [mod:shift] Pyroblast" }
+        defs[#defs + 1] = { name = "VRK_Combust", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Combustion\n/use 13\n/use 14\n/cast Combustion" }
+        defs[#defs + 1] = { name = "VRK_FStrike", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Flamestrike\n/cast [mod:shift] Flamestrike(Rank 1); Flamestrike" }
+    elseif spec == "FROST" then
+        defs[#defs + 1] = { name = "VRK_FrBWand", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Frostbolt\n/cast [nomod] Frostbolt; !Shoot" }
+        defs[#defs + 1] = { name = "VRK_R1FB",    icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Frostbolt(Rank 1)\n/cast Frostbolt(Rank 1)" }
+        defs[#defs + 1] = { name = "VRK_R1Bliz",  icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Blizzard(Rank 1)\n/cast Blizzard(Rank 1)" }
+        defs[#defs + 1] = { name = "VRK_CoC",     icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Cone of Cold\n/cast Cone of Cold" }
+        defs[#defs + 1] = { name = "VRK_Nova",    icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Frost Nova\n/stopcasting\n/cast Frost Nova" }
+        defs[#defs + 1] = { name = "VRK_Barrier", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Ice Barrier\n/cast Ice Barrier" }
+        defs[#defs + 1] = { name = "VRK_CSnap",   icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Cold Snap\n/cast Cold Snap" }
+        if NS.IsSpellKnownByName("Ice Lance") then
+            defs[#defs + 1] = { name = "VRK_ILance", icon = "INV_MISC_QUESTIONMARK", body = "#showtooltip Ice Lance\n/cast [@mouseover,harm,nodead][] Ice Lance" }
+        end
+    end
 
     local created, skipped = 0, 0
     for i = 1, #defs do
         if UpsertMacro(defs[i].name, defs[i].icon, defs[i].body, force == true) then created = created + 1
         else skipped = skipped + 1 end
     end
-    NS.Print(string.format("Macros created/updated: %d (skipped existing: %d). Use |cff69ccf0/vrkmage macros force|r to overwrite all.", created, skipped))
+    NS.Print(string.format("%s[%s Macros]|r Created/updated: |cff33ff99%d|r (skipped existing: %d). Click |cffffd233Overwrite Spec Macros|r to refresh.", sm.hex, sm.name, created, skipped))
 end
 
 local SUPPRESSED_ERRORS = {

@@ -1,6 +1,17 @@
-# VRK_Mage (WoW Forever)
+# VRK_Mage v7.3.0 (WoW Forever)
 
 Complete 3-spec Mage addon suite (**Arcane**, **Fire**, **Frost**) built specifically for **World of Warcraft: Forever** (`1.60.x`, modern `12.0+` engine base).
+
+---
+
+## What's New in v7.3.0
+- **Unified Modern Flat Dark-Arcane UI (`UITheme.lua`):** Crisp `1px` borders, `2px` live spec accent bars (**Arcane** violet / **Fire** orange / **Frost** cyan), flat hover buttons across every window (zero clunky default Blizzard buttons).
+- **Resizable Auto-Reflow Control Center (`Options.lua`):** Left-sidebar navigation, segmented 4-pill spec switcher, live search with hit badge, pinned Quick-Launch dock, opacity slider, RAM readout, and drag-to-resize corner (`2/3/4` auto columns, persisted across reloads).
+- **Multi-Page AH Upgrade Scanner & `AHSuitePro.lua`:** Auto-pagination (`6` / `Deep 20` pages), server-side `UsableOnly` + `maxLevel`, Cloth + Jewelry + Weapons, random-suffix cache retry, real `17%` Dynamic Hit Cap (with `Precision` talent!), `FREE$` Vendor Shuffle detector, `★BiS` Wishlist alerts, `Low / Avg / Now` price stats, `Bloodvine 3pc` awareness, `NPC CHEAPER!` reagent guard, optional `Auctionator`/`TSM` market prices, **Budget Cart** (`Alt+Click`), **Pins** (`Ctrl+Click`), **Ignored Manager**, **My Auctions**, **CSV Export**, and **Guild Share**.
+- **3D Character Gear Planner (`CharGearPlanner.lua`):** Character-sheet style window (`VRK Gear` button on `C`) with rotating 3D model, rarity borders, `Src` filter (`ALL/DUNG/QUEST/CRAFT/AH`), `BiS Coverage %`, `Snapshot` button, recipes, enchants, and live AH prices.
+- **Lv 1–60 Gear Roadmap & Zygor-Style Step Tracker (`GearRoadmap.lua`):** Auto-detects current bracket, progress bar, `★HERE!` dungeon zone match, undo (`↺`), and 1-click AH search.
+- **Spec-Specific Macro Generator (`QoL.lua`):** Creates shared essentials + ONLY your active spec's macros (`Arcane` / `Fire` / `Frost`), plus `VRK_WaterFood` & `VRK_SlowFall`.
+- **Auto-Updater Backup (`Install_VRK_Mage.ps1`):** Automatically backs up `SavedVariables\VRK_Mage.lua` into `Documents\VRK_Mage_Backups\<timestamp>` before updating!
 
 ---
 

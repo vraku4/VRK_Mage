@@ -1,16 +1,18 @@
 ## Interface: 16001, 16002, 16003, 16100
 ## Title: |cff69ccf0VRK|r |cffff80ffMage|r
-## Notes: Complete WoW Forever 3-Spec Mage Suite v7.2.0 (#1-#1530): Arcane + Fire + Frost Trilogy, Group/Buff/Water/Dungeon v2, RaidEncountersV2, SpecDeepMasteryV2, LevelingAndEcoV2, GearAndPvPV2, SocialUXAndAccessV2 & ArchAndDevOpsV2.
+## Notes: Complete WoW Forever 3-Spec Mage Suite v7.3.0: Modern Dark-Arcane Flat UITheme, Resizable Auto-Reflow Control Center, 3D Character Gear Planner, Lv 1-60 Gear Roadmap & Zygor Tracker, Multi-Page AH Upgrade Advisor, AH Pro Suite, Forever Codex, Spec-Specific Macros & 17% Hit Cap.
 ## Author: VRK
-## Version: 7.2.0
+## Version: 7.3.0
 ## SavedVariables: VRKMageDB
 
 Utils.lua
+UITheme.lua
 Procs.lua
 ArcaneHUD.lua
 ChannelBar.lua
 Rotation.lua
 GearAdvisor.lua
+AHSuitePro.lua
 GearRoadmap.lua
 CharGearPlanner.lua
 QoL.lua

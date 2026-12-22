@@ -225,17 +225,33 @@ function CP:SelectSlot(slotID)
     end
 
     local rawList = SLOT_DB[self.selectedSlot] or {}
+    local srcFilter = self.srcFilter or "ALL"
     local list = {}
-    if nearOnly then
-        for i = 1, #rawList do
-            local e = rawList[i]
-            if e.req <= (pLv + 10) and e.req >= math.max(1, pLv - 14) then
-                list[#list + 1] = e
+    for i = 1, #rawList do
+        local e = rawList[i]
+        local okLv = (not nearOnly) or (e.req <= (pLv + 10) and e.req >= math.max(1, pLv - 14))
+        local lowSrc = string.lower(e.src or "")
+        local okSrc = (srcFilter == "ALL")
+            or (srcFilter == "CRAFT" and (e.recipe ~= nil or string.find(lowSrc, "tailoring", 1, true) or string.find(lowSrc, "engineering", 1, true) or string.find(lowSrc, "enchanting", 1, true)))
+            or (srcFilter == "QUEST" and string.find(lowSrc, "quest", 1, true))
+            or (srcFilter == "AH" and (string.find(lowSrc, "ah", 1, true) or string.find(lowSrc, "boe", 1, true)))
+            or (srcFilter == "DUNG" and not string.find(lowSrc, "quest", 1, true) and not e.recipe and not string.find(lowSrc, "world drop", 1, true))
+        if okLv and okSrc then list[#list + 1] = e end
+    end
+    if #list == 0 then list = rawList end
+    if self.srcFilterBtn then self.srcFilterBtn:SetText("Src:" .. srcFilter) end
+    -- Compute BiS completeness across all slots
+    local totalSlots, ownedSlots = 0, 0
+    for _, slist in pairs(SLOT_DB) do
+        if type(slist) == "table" and slist[1] then
+            totalSlots = totalSlots + 1
+            for k = 1, #slist do
+                if CheckOwned(slist[k].id) then ownedSlots = ownedSlots + 1; break end
             end
         end
-        if #list == 0 then list = rawList end
-    else
-        list = rawList
+    end
+    if self.compLbl then
+        self.compLbl:SetText(string.format("|cff33ff99BiS Coverage: %d/%d (%.0f%%)|r", ownedSlots, totalSlots, (ownedSlots / math.max(1, totalSlots)) * 100))
     end
 
     local ahHist = (VRKMageDB and VRKMageDB.ahPriceHistory) or {}
@@ -269,33 +285,59 @@ function CP:SelectSlot(slotID)
     end
 end
 
+function CP:ApplyTheme()
+    if self.filterBtn then self.filterBtn:SetActive(self.nearLvOnly == true) end
+    if self.charBtn then self.charBtn:SetActive(true) end
+end
+
+function CP:ReflowLayout()
+    if not self.frame then return end
+    local rpW = math.max(360, (self.frame:GetWidth() or 840) - 276 - 38)
+    local rowW = rpW - 20
+    if self.eqLine then self.eqLine:SetWidth(rowW) end
+    if self.enchLine then self.enchLine:SetWidth(rowW) end
+    if self.divLine then self.divLine:SetWidth(rowW) end
+    for i = 1, #self.rows do
+        local r = self.rows[i]
+        r:SetWidth(rowW)
+        r.name:SetWidth(math.max(160, rowW - 180))
+        r.src:SetWidth(math.max(180, rowW - 130))
+    end
+end
+
 function CP:Init()
     if self.frame then return end
+    local UI = NS.UITheme
 
     local f = CreateFrame("Frame", "VRKMageCharPlanner", UIParent, "BackdropTemplate")
-    f:SetSize(820, 500); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+    f:SetSize(840, 520); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    f:SetBackdropColor(0.04, 0.04, 0.09, 0.98); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 1.0)
     if UISpecialFrames then
         local ok = false
         for i = 1, #UISpecialFrames do if UISpecialFrames[i] == "VRKMageCharPlanner" then ok = true end end
         if not ok then table.insert(UISpecialFrames, "VRKMageCharPlanner") end
     end
 
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -12)
-    title:SetText("|cff69ccf0VRK Mage|r |cffffd233Character Gear Planner|r  |cff888899(Click any slot!)|r")
-
-    local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    closeBtn:SetSize(24, 24); closeBtn:SetPoint("TOPRIGHT", -4, -6)
+    local hdr = UI.SkinWindow(f, "|cff69ccf0VRK Mage|r |cffffd233Character Gear Planner|r", "Click any equipped slot to inspect ranked upgrades, recipes, enchants & AH prices", { headerH = 44 })
+    local codexBtn = UI.CreateFlatButton(hdr, 62, 22, "Codex", function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end end, false)
+    codexBtn:SetPoint("RIGHT", f.vrkClose, "LEFT", -6, 0)
+    local snapBtn = UI.CreateFlatButton(hdr, 74, 22, "Snapshot", function()
+        VRKMageDB = VRKMageDB or {}
+        VRKMageDB.gearSnapshots = VRKMageDB.gearSnapshots or {}
+        local lv = NS.Readable(UnitLevel and UnitLevel("player")) or 60
+        local sp = (NS.GearAdvisor and NS.GearAdvisor.GetCachedTotalSP and NS.GearAdvisor:GetCachedTotalSP()) or 0
+        VRKMageDB.gearSnapshots[#VRKMageDB.gearSnapshots + 1] = { lv = lv, sp = sp, time = date and date("%Y-%m-%d %H:%M") or "" }
+        NS.Print(string.format("|cff33ff99[Gear Snapshot]|r Saved Lv %d | SP: %d (#%d total)", lv, sp, #VRKMageDB.gearSnapshots))
+    end, false)
+    snapBtn:SetPoint("RIGHT", codexBtn, "LEFT", -6, 0)
+    local zygBtn = UI.CreateFlatButton(hdr, 80, 22, "Zygor Guide", function() if NS.GearRoadmap then NS.GearRoadmap:ToggleZygorTracker() end end, true)
+    zygBtn:SetPoint("RIGHT", snapBtn, "LEFT", -6, 0)
 
     -- LEFT: Real Character-Sheet Style PaperDoll Frame with 3D Player Model!
     local pd = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    pd:SetSize(276, 444); pd:SetPoint("TOPLEFT", 14, -42)
-    pd:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    pd:SetBackdropColor(0.07, 0.06, 0.14, 0.94); pd:SetBackdropBorderColor(0.38, 0.32, 0.65, 0.90)
+    pd:SetWidth(276); pd:SetPoint("TOPLEFT", 14, -56); pd:SetPoint("BOTTOMLEFT", 14, 14)
+    UI.SetFlatBorder(pd, 0.065, 0.060, 0.12, 0.96, 0.30, 0.27, 0.52, 0.85)
 
     local model = CreateFrame("PlayerModel", nil, pd)
     model:SetSize(166, 290); model:SetPoint("CENTER", 0, 18)
@@ -304,18 +346,16 @@ function CP:Init()
     self.model = model
 
     -- Model rotate buttons (< >)
-    local rotL = CreateFrame("Button", nil, pd, "UIPanelButtonTemplate")
-    rotL:SetSize(24, 18); rotL:SetPoint("BOTTOMLEFT", 68, 56); rotL:SetText("<")
-    rotL:SetScript("OnClick", function()
+    local rotL = UI.CreateFlatButton(pd, 24, 18, "<", function()
         CP.modelFacing = (CP.modelFacing or 0) - 0.45
         pcall(model.SetFacing, model, CP.modelFacing)
-    end)
-    local rotR = CreateFrame("Button", nil, pd, "UIPanelButtonTemplate")
-    rotR:SetSize(24, 18); rotR:SetPoint("BOTTOMLEFT", 182, 56); rotR:SetText(">")
-    rotR:SetScript("OnClick", function()
+    end, false)
+    rotL:SetPoint("BOTTOMLEFT", 68, 56)
+    local rotR = UI.CreateFlatButton(pd, 24, 18, ">", function()
         CP.modelFacing = (CP.modelFacing or 0) + 0.45
         pcall(model.SetFacing, model, CP.modelFacing)
-    end)
+    end, false)
+    rotR:SetPoint("BOTTOMLEFT", 182, 56)
 
     self.slotBtns = {}
     local function MakeSlot(slotID, point, relX, relY)
@@ -354,34 +394,50 @@ function CP:Init()
     -- RIGHT: Ranked Upgrade Panel for clicked slot
     local rp = CreateFrame("Frame", nil, f, "BackdropTemplate")
     rp:SetPoint("TOPLEFT", pd, "TOPRIGHT", 10, 0); rp:SetPoint("BOTTOMRIGHT", -14, 14)
-    rp:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    rp:SetBackdropColor(0.06, 0.06, 0.12, 0.94); rp:SetBackdropBorderColor(0.38, 0.32, 0.65, 0.90)
+    rp:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    rp:SetBackdropColor(0.06, 0.055, 0.11, 0.96); rp:SetBackdropBorderColor(0.32, 0.28, 0.56, 0.85)
 
     local rHdr = rp:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     rHdr:SetPoint("TOPLEFT", 12, -10); self.rightHeader = rHdr
 
-    local filterBtn = CreateFrame("Button", nil, rp, "UIPanelButtonTemplate")
-    filterBtn:SetSize(88, 20); filterBtn:SetPoint("TOPRIGHT", -10, -9); filterBtn:SetText("All Levels")
-    filterBtn:SetScript("OnClick", function()
+    local filterBtn = UI.CreateFlatButton(rp, 90, 20, "All Levels", function()
         CP.nearLvOnly = not CP.nearLvOnly
         CP:SelectSlot(CP.selectedSlot)
-    end)
+        CP:ApplyTheme()
+    end, false)
+    filterBtn:SetPoint("TOPRIGHT", -10, -9)
     self.filterBtn = filterBtn
 
+    local srcOrder = { "ALL", "DUNG", "QUEST", "CRAFT", "AH" }
+    local srcFilterBtn = UI.CreateFlatButton(rp, 76, 20, "Src:ALL", function()
+        local cur = CP.srcFilter or "ALL"
+        local nxt = "ALL"
+        for i = 1, #srcOrder do if srcOrder[i] == cur then nxt = srcOrder[(i % #srcOrder) + 1]; break end end
+        CP.srcFilter = nxt
+        CP:SelectSlot(CP.selectedSlot)
+    end, false)
+    srcFilterBtn:SetPoint("RIGHT", filterBtn, "LEFT", -4, 0)
+    self.srcFilterBtn = srcFilterBtn
+
+    local compLbl = pd:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    compLbl:SetPoint("BOTTOM", pd, "BOTTOM", 0, 56)
+    self.compLbl = compLbl
+
     local eqL = rp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    eqL:SetPoint("TOPLEFT", rHdr, "BOTTOMLEFT", 0, -4); eqL:SetWidth(480); eqL:SetJustifyH("LEFT"); self.eqLine = eqL
+    eqL:SetPoint("TOPLEFT", rHdr, "BOTTOMLEFT", 0, -4); eqL:SetWidth(480); eqL:SetJustifyH("LEFT"); eqL:SetWordWrap(false); self.eqLine = eqL
     local enL = rp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    enL:SetPoint("TOPLEFT", eqL, "BOTTOMLEFT", 0, -3); enL:SetWidth(480); enL:SetJustifyH("LEFT"); self.enchLine = enL
+    enL:SetPoint("TOPLEFT", eqL, "BOTTOMLEFT", 0, -3); enL:SetWidth(480); enL:SetJustifyH("LEFT"); enL:SetWordWrap(false); self.enchLine = enL
 
     local div = rp:CreateTexture(nil, "ARTWORK")
     div:SetSize(486, 1); div:SetPoint("TOPLEFT", 10, -63); div:SetColorTexture(0.45, 0.38, 0.78, 0.55)
+    self.divLine = div
 
     self.rows = {}
     for i = 1, 8 do
         local r = CreateFrame("Button", nil, rp, "BackdropTemplate")
         r:SetSize(486, 42); r:SetPoint("TOPLEFT", 10, -68 - (i - 1) * 46)
-        r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 6, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-        r:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.92 or 0.72)
+        r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        r:SetBackdropColor(0.095, 0.092, 0.17, (i % 2 == 0) and 0.94 or 0.76)
         r:SetBackdropBorderColor(0.28, 0.25, 0.45, 0.70)
 
         local ic = r:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("LEFT", 6, 0); ic:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = ic
@@ -392,9 +448,7 @@ function CP:Init()
         local ap = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         ap:SetPoint("TOPRIGHT", -60, -7); ap:SetJustifyH("RIGHT"); r.ahPrice = ap
 
-        local ahB = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-        ahB:SetSize(48, 22); ahB:SetPoint("RIGHT", -6, 0); ahB:SetText("AH")
-        ahB:SetScript("OnClick", function()
+        local ahB = UI.CreateFlatButton(r, 46, 22, "AH", function()
             local e = r.entry
             if e and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and AuctionHouseFrame and AuctionHouseFrame:IsShown() then
                 local sorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
@@ -402,7 +456,8 @@ function CP:Init()
             elseif e then
                 NS.Print("|cff69ccf0[Gear Planner]|r Open AH to search |cffffd233" .. e.name .. "|r (" .. e.src .. ")")
             end
-        end)
+        end, true)
+        ahB:SetPoint("RIGHT", -6, 0)
 
         r:SetScript("OnEnter", function(selfR)
             selfR:SetBackdropBorderColor(0.60, 0.48, 1.0, 1.0)
@@ -424,18 +479,18 @@ function CP:Init()
         self.rows[i] = r
     end
 
-    f:Hide()
+    UI.AddResizeGrip(f, 760, 490, 1140, 740, function() CP:ReflowLayout() end)
+    f:SetScript("OnSizeChanged", function() CP:ReflowLayout() end)
     self.frame = f
+    self:ReflowLayout()
+    f:Hide()
 end
 
--- Attach a 1-click "VRK Planner" button directly on Blizzard's Character Sheet!
+-- Attach a sleek flat "VRK Gear" button directly on Blizzard's Character Sheet!
 function CP:AttachToCharacterFrame()
     if self.charBtn or not PaperDollFrame then return end
-    local b = CreateFrame("Button", "VRKMageCharSheetPlannerBtn", PaperDollFrame, "UIPanelButtonTemplate")
-    b:SetSize(88, 18)
+    local b = NS.UITheme.CreateFlatButton(PaperDollFrame, 84, 18, "VRK Gear", function() CP:Toggle() end, true)
     b:SetPoint("BOTTOMLEFT", PaperDollFrame, "BOTTOMLEFT", 14, 80)
-    b:SetText("VRK Gear")
-    b:SetScript("OnClick", function() CP:Toggle() end)
     self.charBtn = b
 end
 

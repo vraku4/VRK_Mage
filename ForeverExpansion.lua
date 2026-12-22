@@ -2,9 +2,11 @@ local ADDON_NAME, NS = ...
 if not NS.IS_MAGE then return end
 
 -- ============================================================================
--- ForeverExpansion.lua — VRK_Mage WoW Forever Codex (Interactive UI)
--- Real clickable item rows with icons, live tooltips, [EQ]/[OWN] badges,
--- 1-click AH search, and direct link to the Lv 1–60 Gear Roadmap!
+-- ForeverExpansion.lua — VRK_Mage WoW Forever Codex (Modern Flat UI!)
+-- Matches Options.lua dark-arcane flat design system via NS.UITheme:
+--   * 2px spec accent bar + sleek header + flat buttons + flat cards
+--   * Resizable window with live row/card reflow!
+--   * Interactive BiS tab (real icons, tooltips, [EQ]/[OWN], flat AH button)
 -- ============================================================================
 local FE = {}
 NS.ForeverExpansion = FE
@@ -19,7 +21,6 @@ local CODEX_TABS = {
     { key = "LVL",   label = "Leveling" },
 }
 
--- Structured interactive BiS items (real IDs -> real icons, live tooltips, [EQ]/[OWN], AH search)
 local INTERACTIVE_BIS = {
     { slot = "Head",     id = 22267, name = "Spellweaver's Turban",      src = "UBRS — Rend Blackhand",      eqSlot = 1,  alt = "Crown of Ogre King (DM:N)" },
     { slot = "Neck",     id = 12103, name = "Star of Mystaria",          src = "Strat Live — Balnazzar",     eqSlot = 2,  alt = "Choker of Fire Lord (MC)" },
@@ -38,7 +39,6 @@ local INTERACTIVE_BIS = {
     { slot = "Wand",     id = 13396, name = "Skul's Ghastly Touch",      src = "Strat Live — Skul",          eqSlot = 18, alt = "Bonecreeper Stylus (Scholo)" },
 }
 
--- Structured interactive card lines for the other tabs
 local CODEX_CARDS = {
     SPECS = {
         { hdr = "|cffc084ffARCANE MAGE  (32/16/3 or 38/10/3)|r", body = "Stats: Spell Hit (11% gear + 6% Precision = 17%) > SP > Intellect > Crit > MP5\nRotation: Mage Armor -> AP + Trinkets + PoM | Dump Missile Barrage -> Arcane Missiles & Heating Up(3) -> Pyro | Manage AB stacks (cost doubles!) + Arcane Wrath." },
@@ -103,13 +103,9 @@ local function CheckOwned(itemID)
     if not itemID then return false, false end
     for slot = 1, 18 do
         local ok, link = pcall(GetInventoryItemLink, "player", slot)
-        if ok and NS.Readable(link) and NS.GetItemIDFromLink(link) == itemID then
-            return true, true
-        end
+        if ok and NS.Readable(link) and NS.GetItemIDFromLink(link) == itemID then return true, true end
     end
-    if NS.GetItemCountSafe and NS.GetItemCountSafe(itemID, true) > 0 then
-        return true, false
-    end
+    if NS.GetItemCountSafe and NS.GetItemCountSafe(itemID, true) > 0 then return true, false end
     return false, false
 end
 
@@ -122,11 +118,62 @@ local function GetIconSafe(itemID)
     return "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
+function FE:ApplyTheme()
+    if not self.codexFrame then return end
+    for k, btn in pairs(self.tabBtns) do
+        btn:SetActive(k == self.activeTab)
+    end
+    if self.hubButtons then
+        for i = 1, #self.hubButtons do self.hubButtons[i]:SetActive(self.hubButtons[i].isActive) end
+    end
+end
+
+function FE:ReflowLayout()
+    if not self.codexFrame then return end
+    local fw = self.codexFrame:GetWidth() or 700
+    local innerW = math.max(520, fw - 28)
+
+    -- Evenly spread 7 tab buttons across live width
+    local tabGap = 5
+    local tabW = math.floor((innerW - (#CODEX_TABS - 1) * tabGap) / #CODEX_TABS)
+    for i = 1, #CODEX_TABS do
+        local tb = self.tabBtns[CODEX_TABS[i].key]
+        tb:SetSize(tabW, 24)
+        tb:ClearAllPoints()
+        tb:SetPoint("TOPLEFT", self.codexFrame, "TOPLEFT", 14 + (i - 1) * (tabW + tabGap), -52)
+    end
+
+    -- Evenly spread 6 bottom hub buttons
+    if self.hubButtons and self.codexFrame.vrkFooter then
+        local hGap = 6
+        local hw = math.floor((innerW - (#self.hubButtons - 1) * hGap) / #self.hubButtons)
+        for i = 1, #self.hubButtons do
+            local hb = self.hubButtons[i]
+            hb:SetSize(hw, 22)
+            hb:ClearAllPoints()
+            hb:SetPoint("LEFT", self.codexFrame.vrkFooter, "LEFT", 14 + (i - 1) * (hw + hGap), 0)
+        end
+    end
+
+    -- Resize BiS rows
+    local srcW = math.max(180, innerW - 315)
+    for i = 1, #self.bisRows do
+        local r = self.bisRows[i]
+        r:SetWidth(innerW)
+        r.src:SetWidth(srcW)
+    end
+
+    -- Resize Card blocks
+    for i = 1, #self.cards do
+        self.cards[i]:SetWidth(innerW)
+    end
+end
+
 function FE:SelectTab(key)
     self.activeTab = key
     if not self.codexFrame then return end
     for k, btn in pairs(self.tabBtns) do
-        btn:SetEnabled(k ~= key)
+        btn:SetActive(k == key)
     end
 
     local isBiS = (key == "BIS")
@@ -168,62 +215,51 @@ end
 
 function FE:ToggleCodex(initialTab)
     if not self.codexFrame then
+        local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageForeverCodex", UIParent, "BackdropTemplate")
-        f:SetSize(640, 468); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        f:SetSize(700, 500); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-        f:SetBackdropColor(0.04, 0.04, 0.09, 0.98); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 1.0)
         if UISpecialFrames then
             local found = false
             for i = 1, #UISpecialFrames do if UISpecialFrames[i] == "VRKMageForeverCodex" then found = true end end
             if not found then table.insert(UISpecialFrames, "VRKMageForeverCodex") end
         end
 
-        local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        title:SetPoint("TOPLEFT", 16, -12); title:SetText("|cff69ccf0VRK Mage|r |cffff80ffWoW Forever Codex|r")
+        local hdr = UI.SkinWindow(f, "|cff69ccf0VRK Mage|r |cffff80ffWoW Forever Codex|r", "Interactive BiS, Specs, Enchants, Bosses, Macros & PvP", { headerH = 44, footerH = 38 })
 
-        local rmTop = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        rmTop:SetSize(148, 22); rmTop:SetPoint("TOPRIGHT", -34, -10); rmTop:SetText("Char Gear Planner")
-        rmTop:SetScript("OnClick", function() if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end end)
+        local rmTop = UI.CreateFlatButton(hdr, 146, 22, "Char Gear Planner", function()
+            if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end
+        end, true)
+        rmTop:SetPoint("RIGHT", f.vrkClose, "LEFT", -8, 0)
 
-        local cb = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-        cb:SetSize(24, 24); cb:SetPoint("TOPRIGHT", -4, -6)
-
+        -- Tab Bar
         self.tabBtns = {}
-        local tx = 14
         for i = 1, #CODEX_TABS do
             local td = CODEX_TABS[i]
-            local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-            b:SetSize(84, 22); b:SetPoint("TOPLEFT", tx, -40); b:SetText(td.label)
-            b:SetScript("OnClick", function() FE:SelectTab(td.key) end)
+            local b = UI.CreateFlatButton(f, 88, 24, td.label, function() FE:SelectTab(td.key) end, false)
             self.tabBtns[td.key] = b
-            tx = tx + 88
         end
 
-        -- 1. Interactive BiS Container (icons + hover tooltips + [EQ]/[OWN] + AH button!)
+        -- Interactive BiS Container
         local bisC = CreateFrame("Frame", nil, f)
-        bisC:SetPoint("TOPLEFT", 14, -68); bisC:SetPoint("BOTTOMRIGHT", -14, 44)
+        bisC:SetPoint("TOPLEFT", 14, -84); bisC:SetPoint("BOTTOMRIGHT", -14, 44)
         self.bisContainer = bisC
         self.bisRows = {}
         for i = 1, #INTERACTIVE_BIS do
             local r = CreateFrame("Button", nil, bisC, "BackdropTemplate")
-            r:SetSize(612, 22)
-            r:SetPoint("TOPLEFT", 0, -(i - 1) * 23)
-            r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-            r:SetBackdropColor(0.09, 0.09, 0.17, (i % 2 == 0) and 0.90 or 0.62)
+            r:SetSize(672, 23); r:SetPoint("TOPLEFT", 0, -(i - 1) * 24)
+            UI.SetFlatBorder(r, 0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.72, 0.22, 0.20, 0.36, 0.55)
 
             local icon = r:CreateTexture(nil, "ARTWORK"); icon:SetSize(18, 18); icon:SetPoint("LEFT", 4, 0); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = icon
             local sl = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
             sl:SetPoint("LEFT", icon, "RIGHT", 6, 0); sl:SetWidth(58); sl:SetJustifyH("LEFT"); r.slot = sl
             local nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            nm:SetPoint("LEFT", sl, "RIGHT", 4, 0); nm:SetWidth(185); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
+            nm:SetPoint("LEFT", sl, "RIGHT", 4, 0); nm:SetWidth(182); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
             local sr = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            sr:SetPoint("LEFT", nm, "RIGHT", 4, 0); sr:SetWidth(280); sr:SetJustifyH("LEFT"); sr:SetWordWrap(false); r.src = sr
+            sr:SetPoint("LEFT", nm, "RIGHT", 4, 0); sr:SetWidth(330); sr:SetJustifyH("LEFT"); sr:SetWordWrap(false); r.src = sr
 
-            local ahB = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-            ahB:SetSize(40, 18); ahB:SetPoint("RIGHT", -4, 0); ahB:SetText("AH")
-            ahB:SetScript("OnClick", function()
+            local ahB = UI.CreateFlatButton(r, 42, 18, "AH", function()
                 local e = r.entry
                 if e and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and AuctionHouseFrame and AuctionHouseFrame:IsShown() then
                     local sorts = (Enum and Enum.AuctionHouseSortOrder) and { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } or {}
@@ -231,10 +267,13 @@ function FE:ToggleCodex(initialTab)
                 elseif e then
                     NS.Print("|cff69ccf0[Codex BiS]|r Open AH to search |cffffd233" .. e.name .. "|r (" .. e.src .. ")")
                 end
-            end)
+            end, true)
+            ahB:SetPoint("RIGHT", -4, 0)
 
             r:SetScript("OnEnter", function(selfR)
-                selfR:SetBackdropColor(0.20, 0.22, 0.38, 0.98)
+                local ar, ag, ab = UI.GetAccent()
+                selfR:SetBackdropColor(0.16, 0.15, 0.28, 0.98)
+                selfR:SetBackdropBorderColor(ar, ag, ab, 0.92)
                 local e = selfR.entry
                 if e and e.id then
                     GameTooltip:SetOwner(selfR, "ANCHOR_RIGHT")
@@ -246,7 +285,8 @@ function FE:ToggleCodex(initialTab)
                 end
             end)
             r:SetScript("OnLeave", function(selfR)
-                selfR:SetBackdropColor(0.09, 0.09, 0.17, (i % 2 == 0) and 0.90 or 0.62)
+                selfR:SetBackdropColor(0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.72)
+                selfR:SetBackdropBorderColor(0.22, 0.20, 0.36, 0.55)
                 GameTooltip:Hide()
             end)
             r:SetScript("OnClick", function(selfR)
@@ -259,26 +299,24 @@ function FE:ToggleCodex(initialTab)
             self.bisRows[i] = r
         end
 
-        -- 2. Styled Cards Container for Specs / Enchants / Bosses / Macros / PvP / Leveling
+        -- Styled Cards Container
         local cardC = CreateFrame("Frame", nil, f)
-        cardC:SetPoint("TOPLEFT", 14, -70); cardC:SetPoint("BOTTOMRIGHT", -14, 44)
+        cardC:SetPoint("TOPLEFT", 14, -86); cardC:SetPoint("BOTTOMRIGHT", -14, 46)
         self.cardContainer = cardC
         self.cards = {}
         for i = 1, 4 do
             local c = CreateFrame("Frame", nil, cardC, "BackdropTemplate")
-            c:SetSize(612, 82)
-            c:SetPoint("TOPLEFT", 0, -(i - 1) * 88)
-            c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 8, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-            c:SetBackdropColor(0.08, 0.08, 0.16, 0.92); c:SetBackdropBorderColor(0.35, 0.30, 0.62, 0.85)
+            c:SetSize(672, 86); c:SetPoint("TOPLEFT", 0, -(i - 1) * 92)
+            UI.SetFlatBorder(c, 0.075, 0.070, 0.14, 0.94, 0.30, 0.27, 0.52, 0.80)
             local h = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             h:SetPoint("TOPLEFT", 12, -10); c.hdr = h
             local b = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            b:SetPoint("TOPLEFT", 12, -28); b:SetPoint("BOTTOMRIGHT", -12, 8)
+            b:SetPoint("TOPLEFT", 12, -29); b:SetPoint("BOTTOMRIGHT", -12, 8)
             b:SetJustifyH("LEFT"); b:SetJustifyV("TOP"); b:SetSpacing(4); c.body = b
             self.cards[i] = c
         end
 
-        -- Bottom 1-Click Action Hub Bar
+        -- Bottom Flat Action Hub Bar
         local hubDefs = {
             { "Zygor Guide",  function() if NS.GearRoadmap then NS.GearRoadmap:ToggleZygorTracker() end end },
             { "Roadmap 1-60", function() if NS.GearRoadmap then NS.GearRoadmap:Toggle() end end },
@@ -287,26 +325,29 @@ function FE:ToggleCodex(initialTab)
             { "Pre-Pull",     function() if NS.GearAdvisor then NS.GearAdvisor:CheckPullBuffs(nil, true) end end },
             { "Boss Prot",    function() if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBossProtForZone(true) end end },
         }
-        local hx = 14
+        self.hubButtons = {}
         for i = 1, #hubDefs do
             local hd = hubDefs[i]
-            local hb = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-            hb:SetSize(98, 22); hb:SetPoint("BOTTOMLEFT", hx, 12); hb:SetText(hd[1])
-            hb:SetScript("OnClick", hd[2])
-            hx = hx + 102
+            self.hubButtons[i] = UI.CreateFlatButton(f.vrkFooter, 100, 22, hd[1], hd[2], i == 1)
         end
 
+        UI.AddResizeGrip(f, 620, 440, 1080, 740, function() FE:ReflowLayout() end)
+        f:SetScript("OnSizeChanged", function() FE:ReflowLayout() end)
+
         self.codexFrame = f
+        self:ReflowLayout()
         f:Hide()
     end
 
     if initialTab and (initialTab == "BIS" or CODEX_CARDS[string.upper(initialTab)]) then
         self:SelectTab(string.upper(initialTab))
+        self:ReflowLayout()
         self.codexFrame:Show()
     elseif self.codexFrame:IsShown() then
         self.codexFrame:Hide()
     else
         self:SelectTab(self.activeTab or "BIS")
+        self:ReflowLayout()
         self.codexFrame:Show()
     end
 end

@@ -424,6 +424,7 @@ function Core:OnSpecChanged(announce)
         NS.GearAdvisor:UpdateLootRollFrames(false)
         NS.GearAdvisor:RefreshAHUI()
     end
+    if NS.UITheme then NS.UITheme.RefreshAll() end
     if NS.ArcaneHUD then
         NS.ArcaneHUD:RebuildCooldowns()
         NS.ArcaneHUD:UpdateArcaneBlast(playerDebuffs, playerBuffs, targetDebuffs)
@@ -956,6 +957,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     end
     if NS.ForeverExpansion then NS.ForeverExpansion:Init() end
     if NS.GearRoadmap then NS.GearRoadmap:Init() end
+    if NS.AHSuitePro then NS.AHSuitePro:Init() end
     if NS.CharGearPlanner then NS.CharGearPlanner:Init(); NS.CharGearPlanner:AttachToCharacterFrame() end
     if NS.GearAdvisor then C_Timer.After(4.0, function() NS.GearAdvisor:CheckLoginReagentStock() end) end
         if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:Init() end
@@ -1376,6 +1378,12 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.SocialAndWorldSuite then NS.SocialAndWorldSuite:OnZoneChanged() end
         if NS.RaidEncountersV2 then NS.RaidEncountersV2:OnZoneChanged() end
         if NS.ForeverGuideSuite then NS.ForeverGuideSuite:CheckBossProtForZone(false) end
+        if NS.GearAdvisor and IsInInstance then
+            local okD, inD, iType = pcall(IsInInstance)
+            if okD and NS.Readable(inD) == true and (NS.Readable(iType) == "party" or NS.Readable(iType) == "raid") then
+                C_Timer.After(2.0, function() NS.GearAdvisor:CheckPullBuffs(playerBuffs, false) end)
+            end
+        end
         if NS.ScrollHelper then NS.ScrollHelper:Refresh() end
         if NS.LevelingSuite then NS.LevelingSuite:OnBagUpdate() end
         if NS.Encounters and IsInInstance then
