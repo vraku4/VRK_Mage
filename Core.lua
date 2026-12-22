@@ -861,6 +861,7 @@ local EVENTS = {
     "CHAT_MSG_WHISPER", "READY_CHECK", "MERCHANT_SHOW", "BANKFRAME_OPENED",
     "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
     "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_ITEM_LIST_UPDATE",
+    "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
     "MAIL_SHOW", "CONFIRM_SUMMON", "UPDATE_BATTLEFIELD_STATUS",
     "UNIT_SPELLCAST_FAILED", "GROUP_ROSTER_UPDATE",
     "TRADE_SHOW", "TRADE_CLOSED", "CHAT_MSG_LOOT", "PARTY_KILL",
@@ -958,6 +959,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     if NS.ForeverExpansion then NS.ForeverExpansion:Init() end
     if NS.GearRoadmap then NS.GearRoadmap:Init() end
     if NS.AHSuitePro then NS.AHSuitePro:Init() end
+    if NS.AHQuickSell then NS.AHQuickSell:Init() end
     if NS.CharGearPlanner then NS.CharGearPlanner:Init(); NS.CharGearPlanner:AttachToCharacterFrame() end
     if NS.GearAdvisor then C_Timer.After(4.0, function() NS.GearAdvisor:CheckLoginReagentStock() end) end
         if NS.SocialUXAndAccessV2 then NS.SocialUXAndAccessV2:Init() end
@@ -1215,6 +1217,7 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
             NS.GearAdvisor:ScanBagsForNewUpgrades()
             NS.GearAdvisor:UpdateBagArrows()
         end
+        if NS.AHQuickSell then NS.AHQuickSell:OnAuctionHouseEvent(event) end
         if NS.ScrollHelper then NS.ScrollHelper:Refresh() end
         if NS.LevelingSuite then NS.LevelingSuite:OnBagUpdate() end
 
@@ -1237,13 +1240,19 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
         if NS.GearAdvisor then
             C_Timer.After(0.25, function()
                 NS.GearAdvisor:UpdateExtraWindowArrows(event)
-                if event == "AUCTION_HOUSE_SHOW" then NS.GearAdvisor:OnAuctionHouseEvent(event) end
+                if event == "AUCTION_HOUSE_SHOW" then
+                    NS.GearAdvisor:OnAuctionHouseEvent(event)
+                    if NS.AHQuickSell then NS.AHQuickSell:OnAuctionHouseEvent(event) end
+                end
             end)
         end
 
-    elseif event == "AUCTION_HOUSE_CLOSED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" or event == "AUCTION_ITEM_LIST_UPDATE" then
+    elseif event == "AUCTION_HOUSE_CLOSED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" or event == "AUCTION_ITEM_LIST_UPDATE" or event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" then
         if NS.GearAdvisor then
             NS.GearAdvisor:OnAuctionHouseEvent(event)
+        end
+        if NS.AHQuickSell then
+            NS.AHQuickSell:OnAuctionHouseEvent(event, arg1)
         end
 
     elseif event == "MAIL_CLOSED" then

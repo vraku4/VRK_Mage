@@ -2,7 +2,7 @@
 ## Title: |cff69ccf0VRK|r |cffff80ffMage|r
 ## Notes: Complete WoW Forever 3-Spec Mage Suite v7.3.0: Modern Dark-Arcane Flat UITheme, Resizable Auto-Reflow Control Center, 3D Character Gear Planner, Lv 1-60 Gear Roadmap & Zygor Tracker, Multi-Page AH Upgrade Advisor, AH Pro Suite, Forever Codex, Spec-Specific Macros & 17% Hit Cap.
 ## Author: VRK
-## Version: 7.3.0
+## Version: 7.3.1
 ## SavedVariables: VRKMageDB
 
 Utils.lua
@@ -13,6 +13,7 @@ ChannelBar.lua
 Rotation.lua
 GearAdvisor.lua
 AHSuitePro.lua
+AHQuickSell.lua
 GearRoadmap.lua
 CharGearPlanner.lua
 QoL.lua

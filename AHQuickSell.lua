@@ -1,0 +1,590 @@
+local ADDON_NAME, NS = ...
+if not NS.IS_MAGE then return end
+
+-- ============================================================================
+-- AHQuickSell.lua — Zygor-Style Quick Sell Tab for WoW Forever AH
+-- Features:
+--   * Scans bags (0..NUM_TOTAL_EQUIPPED_BAG_SLOTS) for sellable (non-soulbound) items
+--   * Protects Wishlist, Conjured & Soulbound items automatically
+--   * Throttled live AH price scan (C_AuctionHouse.SendSearchQuery)
+--   * Shows Icon, Link, Qty, Vendor, AH Min, Suggested Undercut & Profit Badge
+--   * 1-Click Post per row (PostCommodity / PostItem, hardware-click safe!)
+--   * Duration toggle (12h/24h/48h) & Undercut toggle (Match / -1c / -1s / -5%)
+--   * Matches NS.UITheme flat dark-arcane design system!
+-- ============================================================================
+local QS = {}
+NS.AHQuickSell = QS
+
+local bagItems = {}
+local scanQueue = {}
+local scanning = false
+local scanTotal = 0
+local scanDone = 0
+local ahOpen = false
+local scrollOffset = 0
+local searchQuery = ""
+
+local DURATION_LABELS = { [1] = "12h", [2] = "24h", [3] = "48h" }
+local UNDERCUT_MODES = { "MATCH", "1C", "1S", "5PCT" }
+local UNDERCUT_LABELS = { MATCH = "Match", ["1C"] = "-1c", ["1S"] = "-1s", ["5PCT"] = "-5%" }
+
+local function Fmt(c)
+    if NS.GearAdvisor and NS.GearAdvisor.FormatPrice then return NS.GearAdvisor:FormatPrice(c) end
+    local g, s = math.floor((c or 0) / 10000), math.floor(((c or 0) % 10000) / 100)
+    return g > 0 and (g .. "g " .. s .. "s") or (s .. "s")
+end
+
+local function IsSoulboundOrConjured(bag, slot)
+    if not (C_TooltipInfo and C_TooltipInfo.GetBagItem) then return false end
+    local ok, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+    if not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return false end
+    for i = 1, math.min(6, #data.lines) do
+        local txt = data.lines[i] and NS.Readable(data.lines[i].leftText)
+        if type(txt) == "string" then
+            local low = string.lower(txt)
+            if string.find(low, "soulbound", 1, true)
+                or string.find(low, "conjured", 1, true)
+                or string.find(low, "quest item", 1, true)
+                or string.find(low, "account bound", 1, true) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function ComputePostPrice(ahMin, sellPrice)
+    local base = (ahMin and ahMin > 0) and ahMin or ((sellPrice and sellPrice > 0) and (sellPrice * 4) or 100)
+    local mode = (VRKMageDB and VRKMageDB.qsUndercut) or "1S"
+    local post = base
+    if ahMin and ahMin > 0 then
+        if mode == "1C" then post = math.max(1, base - 1)
+        elseif mode == "1S" then post = math.max(1, base - 100)
+        elseif mode == "5PCT" then post = math.max(1, math.floor(base * 0.95)) end
+    end
+    -- Round cleanly to avoid weird 0c prices
+    return math.max(sellPrice or 1, math.floor(post))
+end
+
+local function LookupCachedMarketPrice(itemID)
+    if VRKMageDB and VRKMageDB.ahPriceHistory and VRKMageDB.ahPriceHistory[itemID] then
+        return VRKMageDB.ahPriceHistory[itemID]
+    end
+    if NS.AHSuitePro and NS.AHSuitePro.GetExternalPrice then
+        local ext = NS.AHSuitePro:GetExternalPrice(itemID)
+        if ext and ext > 0 then return ext end
+    end
+    return nil
+end
+
+function QS:ScanBags()
+    wipe(bagItems)
+    local byKey = {}
+    local maxBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS or 5
+    local hideGrey = (not VRKMageDB) or (VRKMageDB.qsHideGrey ~= false)
+    local fnInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+
+    for bag = 0, maxBag do
+        local numSlots = (C_Container and C_Container.GetContainerNumSlots and NS.Readable(C_Container.GetContainerNumSlots(bag))) or 0
+        if type(numSlots) == "number" and numSlots > 0 then
+            for slot = 1, numSlots do
+                local link = C_Container.GetContainerItemLink and NS.Readable(C_Container.GetContainerItemLink(bag, slot))
+                if link then
+                    local itemID = NS.GetItemIDFromLink(link)
+                    local okCI, cInfo = pcall(C_Container.GetContainerItemInfo, bag, slot)
+                    local count = (okCI and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
+                    local isBound = (okCI and type(cInfo) == "table" and NS.Readable(cInfo.isBound) == true) or false
+
+                    if itemID and not isBound and not IsSoulboundOrConjured(bag, slot) then
+                        local isSkipped = VRKMageDB and VRKMageDB.qsSkipped and VRKMageDB.qsSkipped[itemID] ~= nil
+                        -- Protect Wishlist items & user-skipped items!
+                        local isWish = NS.GearAdvisor and NS.GearAdvisor.GetWishlistSource and (NS.GearAdvisor:GetWishlistSource(link) ~= nil)
+                        if not isWish and (self.showSkipped or not isSkipped) then
+                            local okI, name, _, quality, _, _, _, _, _, _, icon, sellPrice, classID = false, nil
+                            if fnInfo then okI, name, _, quality, _, _, _, _, _, _, icon, sellPrice, classID = pcall(fnInfo, link) end
+                            name = okI and NS.Readable(name) or nil
+                            quality = okI and (NS.Readable(quality) or 1) or 1
+                            icon = okI and NS.Readable(icon) or "Interface\\Icons\\INV_Misc_QuestionMark"
+                            sellPrice = okI and (NS.Readable(sellPrice) or 0) or 0
+                            classID = okI and NS.Readable(classID) or 0
+
+                            if name and (not hideGrey or quality > 0) then
+                                local dk = tostring(itemID)
+                                local isComm = false
+                                if C_AuctionHouse and C_AuctionHouse.GetItemKeyInfo then
+                                    local okK, ki = pcall(C_AuctionHouse.GetItemKeyInfo, { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 })
+                                    if okK and type(ki) == "table" then isComm = (NS.Readable(ki.isCommodity) == true) end
+                                end
+                                -- Fallback commodity heuristic: Trade Goods(7), Consumable(0), Reagent(5), Recipe(9)
+                                if not isComm and (classID == 7 or classID == 0 or classID == 5) then isComm = true end
+
+                                if not byKey[dk] then
+                                    byKey[dk] = {
+                                        itemID = itemID, link = link, name = name, icon = icon,
+                                        quality = quality, sellPrice = sellPrice, qty = count,
+                                        bag = bag, slot = slot, isCommodity = isComm,
+                                        ahMin = LookupCachedMarketPrice(itemID),
+                                        scannedLive = false,
+                                        skipped = isSkipped and true or false,
+                                    }
+                                else
+                                    byKey[dk].qty = byKey[dk].qty + count
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    for _, entry in pairs(byKey) do bagItems[#bagItems + 1] = entry end
+    table.sort(bagItems, function(a, b)
+        local ap = (a.ahMin or (a.sellPrice * 2)) * a.qty
+        local bp = (b.ahMin or (b.sellPrice * 2)) * b.qty
+        return ap > bp
+    end)
+    self:UpdateUI()
+end
+
+-- Live throttled AH price scan for every item in your backpack
+function QS:StartLiveAHScan()
+    if not (C_AuctionHouse and C_AuctionHouse.SendSearchQuery) then
+        NS.Print("|cffffaa33[Quick Sell]|r Open the modern Auction House to scan live prices.")
+        return
+    end
+    if #bagItems == 0 then self:ScanBags() end
+    if #bagItems == 0 then return end
+    wipe(scanQueue)
+    for i = 1, #bagItems do scanQueue[#scanQueue + 1] = bagItems[i] end
+    scanTotal = #scanQueue
+    scanDone = 0
+    scanning = true
+    self:UpdateUI()
+    self:ProcessNextScanItem()
+end
+
+function QS:ProcessNextScanItem()
+    if not scanning or #scanQueue == 0 or not ahOpen then
+        scanning = false
+        self:UpdateUI()
+        if scanDone > 0 then
+            NS.Print("|cff33ff99[Quick Sell]|r Finished live AH scan of " .. scanDone .. " bag item(s)!")
+        end
+        return
+    end
+    local entry = table.remove(scanQueue, 1)
+    scanDone = scanDone + 1
+    self.pendingItem = entry
+    local key = { itemID = entry.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+    local sorts = {}
+    if Enum and Enum.AuctionHouseSortOrder then
+        sorts = { { sortOrder = entry.isCommodity and Enum.AuctionHouseSortOrder.Price or Enum.AuctionHouseSortOrder.Buyout, reverseSort = false } }
+    end
+    local ok = pcall(C_AuctionHouse.SendSearchQuery, key, sorts, false)
+    if not ok then
+        self.pendingItem = nil
+    end
+    self:UpdateUI()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0.45, function()
+            if scanning then self:ProcessNextScanItem() end
+        end)
+    end
+end
+
+function QS:OnSearchResultsUpdated(itemID)
+    local target = self.pendingItem
+    if not target and itemID then
+        for i = 1, #bagItems do if bagItems[i].itemID == itemID then target = bagItems[i]; break end end
+    end
+    if not target then return end
+
+    local liveMin = nil
+    if target.isCommodity and C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
+        local okR, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, target.itemID, 1)
+        if okR and type(info) == "table" then liveMin = NS.Readable(info.unitPrice) end
+    elseif C_AuctionHouse and C_AuctionHouse.GetItemSearchResultInfo then
+        local key = { itemID = target.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+        local okR, info = pcall(C_AuctionHouse.GetItemSearchResultInfo, key, 1)
+        if okR and type(info) == "table" then liveMin = NS.Readable(info.buyoutAmount) end
+    end
+
+    if type(liveMin) == "number" and liveMin > 0 then
+        target.ahMin = liveMin
+        target.scannedLive = true
+        if VRKMageDB then
+            VRKMageDB.ahPriceHistory = VRKMageDB.ahPriceHistory or {}
+            VRKMageDB.ahPriceHistory[target.itemID] = liveMin
+        end
+    end
+    self:UpdateUI()
+end
+
+-- 1-Click Safe Hardware-Event Post for one row!
+function QS:PostRow(entry)
+    if not entry then return end
+    if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+        NS.Print("|cffffaa33[Quick Sell]|r Open the Auction House first to post items!")
+        return
+    end
+    if not (ItemLocation and ItemLocation.CreateFromBagAndSlot) then
+        NS.Print("|cffff5555[Quick Sell]|r ItemLocation API unavailable on this client.")
+        return
+    end
+    local unitPrice = ComputePostPrice(entry.ahMin, entry.sellPrice)
+    local duration = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 2 -- 2 = 24h
+    local loc = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot)
+    if not loc or (C_Item and C_Item.DoesItemExist and not C_Item.DoesItemExist(loc)) then
+        self:ScanBags()
+        return
+    end
+
+    local ok = false
+    if entry.isCommodity and C_AuctionHouse and C_AuctionHouse.PostCommodity then
+        local okC, cInfo = pcall(C_Container.GetContainerItemInfo, entry.bag, entry.slot)
+        local stackQty = (okC and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
+        ok = pcall(C_AuctionHouse.PostCommodity, loc, duration, stackQty, unitPrice)
+        if ok then
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each (%s)",
+                entry.link, stackQty, Fmt(unitPrice), DURATION_LABELS[duration] or "24h"))
+        end
+    elseif C_AuctionHouse and C_AuctionHouse.PostItem then
+        ok = pcall(C_AuctionHouse.PostItem, loc, duration, unitPrice, unitPrice)
+        if ok then
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s @ |cffffd233%s|r (%s)",
+                entry.link, Fmt(unitPrice), DURATION_LABELS[duration] or "24h"))
+        end
+    end
+
+    if ok and C_Timer and C_Timer.After then
+        C_Timer.After(0.5, function() self:ScanBags() end)
+    elseif not ok then
+        NS.Print("|cffffaa33[Quick Sell]|r Post skipped (confirm item is on Auction House sell tab or try again).")
+    end
+end
+
+function QS:ToggleSkip(entry)
+    if not entry or not entry.itemID then return end
+    VRKMageDB = VRKMageDB or {}
+    VRKMageDB.qsSkipped = VRKMageDB.qsSkipped or {}
+    if VRKMageDB.qsSkipped[entry.itemID] then
+        VRKMageDB.qsSkipped[entry.itemID] = nil
+        NS.Print("|cff33ff99[Quick Sell]|r Restored " .. (entry.link or entry.name or "item") .. " to sell list.")
+    else
+        VRKMageDB.qsSkipped[entry.itemID] = entry.name or true
+        NS.Print("|cff888899[Quick Sell]|r Skipped " .. (entry.link or entry.name or "item") .. " (won't show in Quick Sell).")
+    end
+    self:ScanBags()
+end
+
+function QS:UpdateUI()
+    if not self.frame then return end
+    local dur = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 2
+    local uc = (VRKMageDB and VRKMageDB.qsUndercut) or "1S"
+    if self.durBtn then self.durBtn:SetText("Dur: " .. (DURATION_LABELS[dur] or "24h")) end
+    if self.ucBtn then self.ucBtn:SetText("Cut: " .. (UNDERCUT_LABELS[uc] or "-1s")) end
+
+    local skipCnt = 0
+    if VRKMageDB and VRKMageDB.qsSkipped then
+        for _ in pairs(VRKMageDB.qsSkipped) do skipCnt = skipCnt + 1 end
+    end
+    if self.skipViewBtn then
+        self.skipViewBtn:SetText(self.showSkipped and "Hide Skip" or ("Skips:" .. skipCnt))
+    end
+
+    if self.statusLbl then
+        if scanning then
+            self.statusLbl:SetText(string.format("|cff69ccf0Scanning AH live... %d / %d|r", scanDone, scanTotal))
+        else
+            local estTotal, vendTotal = 0, 0
+            for i = 1, #bagItems do
+                local e = bagItems[i]
+                if not e.skipped then
+                    local pp = ComputePostPrice(e.ahMin, e.sellPrice)
+                    if e.ahMin and e.ahMin > 0 and e.ahMin > (e.sellPrice or 0) then
+                        estTotal = estTotal + math.floor(pp * 0.95) * e.qty
+                        vendTotal = vendTotal + (e.sellPrice or 0) * e.qty
+                    end
+                end
+            end
+            local bonus = math.max(0, estTotal - vendTotal)
+            local skStr = skipCnt > 0 and (" |cff888899(Skip:" .. skipCnt .. ")|r") or ""
+            self.statusLbl:SetText(string.format("|cff33ff99%d|r items | Net: |cffffd233%s|r |cff22ff66(+%s vs vend)|r%s", #bagItems, Fmt(estTotal), Fmt(bonus), skStr))
+        end
+    end
+
+    local filtered = {}
+    for i = 1, #bagItems do
+        local e = bagItems[i]
+        if searchQuery == "" or string.find(string.lower(e.name or ""), searchQuery, 1, true) then
+            filtered[#filtered + 1] = e
+        end
+    end
+    local maxOffset = math.max(0, #filtered - #self.rows)
+    if scrollOffset > maxOffset then scrollOffset = maxOffset end
+    if scrollOffset < 0 then scrollOffset = 0 end
+    if self.pageLbl then
+        if #filtered > #self.rows then
+            self.pageLbl:SetText(string.format("%d-%d/%d", scrollOffset + 1, math.min(#filtered, scrollOffset + #self.rows), #filtered))
+        else
+            self.pageLbl:SetText("")
+        end
+    end
+
+    for i = 1, #self.rows do
+        local r = self.rows[i]
+        local e = filtered[scrollOffset + i]
+        if e then
+            r.entry = e
+            r.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            r.icon:SetDesaturated(e.skipped == true)
+            local prefix = e.skipped and "|cff888899[SKIP]|r " or ""
+            r.name:SetText(prefix .. e.link .. (e.qty > 1 and (" |cffaaaaaa x" .. e.qty .. "|r") or ""))
+            local postP = ComputePostPrice(e.ahMin, e.sellPrice)
+            if e.skipped then
+                r.ahTxt:SetText("|cff888899Skipped|r")
+            elseif e.ahMin and e.ahMin > 0 then
+                if e.sellPrice and e.sellPrice >= e.ahMin then
+                    r.ahTxt:SetText("|cffffaa33VEND|r")
+                else
+                    r.ahTxt:SetText((e.scannedLive and "|cff22ff66" or "|cff88bbff") .. Fmt(postP) .. "|r")
+                end
+            else
+                r.ahTxt:SetText("|cff777788" .. Fmt(e.sellPrice * 4) .. "?|r")
+            end
+            if r.skipBtn then
+                r.skipBtn:SetText(e.skipped and "↺" or "×")
+            end
+            if r.postBtn then
+                r.postBtn:SetShown(not e.skipped)
+            end
+            r:Show()
+        else
+            r.entry = nil
+            r:Hide()
+        end
+    end
+end
+
+function QS:Init()
+    if self.frame then return end
+    local UI = NS.UITheme
+    local anchor = AuctionHouseFrame or AuctionFrame or UIParent
+
+    local f = CreateFrame("Frame", "VRKMageAHQuickSell", UIParent, "BackdropTemplate")
+    f:SetSize(366, 482); f:SetFrameStrata("HIGH"); f:SetClampedToScreen(true)
+    f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if anchor ~= UIParent then f:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+    else f:SetPoint("CENTER", UIParent, "CENTER", 200, 0) end
+
+    local hdr = UI.SkinWindow(f, "|cff33ff99VRK Quick Sell|r |cffffd233(Zygor-Style)|r", "Backpack items -> live AH scan -> 1-click Post", { headerH = 42, footerH = 26 })
+    f.vrkClose:SetScript("OnClick", function() f:Hide() end)
+
+    -- Docked toggle button right next to "VRK Upgrades" on AuctionHouseFrame!
+    local tabBtn = UI.CreateFlatButton(UIParent, 90, 22, "Quick Sell", function()
+        if f:IsShown() then f:Hide()
+        else
+            if NS.GearAdvisor and NS.GearAdvisor.ahPanel then NS.GearAdvisor.ahPanel:Hide() end
+            QS:ScanBags(); f:Show()
+        end
+    end, false)
+    tabBtn:SetFrameStrata("HIGH")
+    if anchor ~= UIParent then tabBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -142, 2)
+    else tabBtn:SetPoint("TOP", f, "TOP", 0, 24) end
+    tabBtn:Hide()
+    self.toggleBtn = tabBtn
+
+    -- Controls Row (Refresh | Scan Bag | Post Next | Dur | Cut)
+    local refBtn = UI.CreateFlatButton(f, 52, 22, "Refr", function() QS:ScanBags() end, false)
+    refBtn:SetPoint("TOPLEFT", 12, -50)
+    local scanBtn = UI.CreateFlatButton(f, 70, 22, "Scan AH", function() QS:StartLiveAHScan() end, true)
+    scanBtn:SetPoint("LEFT", refBtn, "RIGHT", 4, 0)
+    local nextBtn = UI.CreateFlatButton(f, 72, 22, "Post Next", function()
+        for i = 1, #bagItems do
+            local e = bagItems[i]
+            if not e.skipped and e.ahMin and e.ahMin > (e.sellPrice or 0) then
+                QS:PostRow(e)
+                return
+            end
+        end
+        NS.Print("|cff888899[Quick Sell]|r No profitable unskipped item ready (scan AH first!).")
+    end, true)
+    nextBtn:SetPoint("LEFT", scanBtn, "RIGHT", 4, 0)
+    local durBtn = UI.CreateFlatButton(f, 68, 22, "Dur: 24h", function()
+        VRKMageDB = VRKMageDB or {}
+        VRKMageDB.qsDuration = ((VRKMageDB.qsDuration or 2) % 3) + 1
+        QS:UpdateUI()
+    end, false)
+    durBtn:SetPoint("LEFT", nextBtn, "RIGHT", 4, 0); self.durBtn = durBtn
+    local ucBtn = UI.CreateFlatButton(f, 64, 22, "Cut:-1s", function()
+        VRKMageDB = VRKMageDB or {}
+        local cur = VRKMageDB.qsUndercut or "1S"
+        local nxt = "MATCH"
+        for i = 1, #UNDERCUT_MODES do if UNDERCUT_MODES[i] == cur then nxt = UNDERCUT_MODES[(i % #UNDERCUT_MODES) + 1]; break end end
+        VRKMageDB.qsUndercut = nxt
+        QS:UpdateUI()
+    end, false)
+    ucBtn:SetPoint("LEFT", durBtn, "RIGHT", 4, 0); self.ucBtn = ucBtn
+
+    -- Search Box + Scroll hint right between Controls and Status
+    local sb = CreateFrame("EditBox", nil, f, "BackdropTemplate")
+    sb:SetSize(220, 18); sb:SetPoint("TOPLEFT", 12, -75); sb:SetAutoFocus(false)
+    sb:SetFontObject(GameFontHighlightSmall); sb:SetTextInsets(6, 6, 1, 1)
+    UI.SetFlatBorder(sb, 0.04, 0.04, 0.08, 0.95, 0.32, 0.28, 0.55, 0.85)
+    local sHint = sb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    sHint:SetPoint("LEFT", 6, 0); sHint:SetText("Filter backpack...")
+    sb:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
+    sb:SetScript("OnTextChanged", function(box)
+        searchQuery = string.lower(box:GetText() or "")
+        sHint:SetShown(searchQuery == "")
+        scrollOffset = 0
+        QS:UpdateUI()
+    end)
+
+    local pageLbl = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    pageLbl:SetPoint("TOPRIGHT", -14, -78)
+    self.pageLbl = pageLbl
+
+    -- Mouse-wheel scrolling over the whole Quick Sell frame!
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel", function(_, delta)
+        scrollOffset = scrollOffset - (delta > 0 and 1 or -1)
+        QS:UpdateUI()
+    end)
+
+    -- Status line + Table Header
+    local status = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    status:SetPoint("TOPLEFT", 12, -96); status:SetWidth(342); status:SetJustifyH("LEFT")
+    self.statusLbl = status
+
+    local colHdr = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    colHdr:SetSize(342, 16); colHdr:SetPoint("TOPLEFT", 12, -112)
+    colHdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    colHdr:SetBackdropColor(0.14, 0.12, 0.28, 0.94)
+    local c1 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c1:SetPoint("LEFT", 26, 0); c1:SetText("Backpack Item")
+    local c2 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c2:SetPoint("RIGHT", -62, 0); c2:SetText("Post Price")
+    local c3 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c3:SetPoint("RIGHT", -10, 0); c3:SetText("Sell")
+
+    -- 12 Item Rows
+    self.rows = {}
+    for i = 1, 12 do
+        local r = CreateFrame("Button", nil, f, "BackdropTemplate")
+        r:SetSize(342, 24); r:SetPoint("TOPLEFT", 12, -130 - (i - 1) * 26)
+        UI.SetFlatBorder(r, 0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.72, 0.22, 0.20, 0.36, 0.55)
+        local ic = r:CreateTexture(nil, "ARTWORK"); ic:SetSize(19, 19); ic:SetPoint("LEFT", 3, 0); ic:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = ic
+        local nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        nm:SetPoint("LEFT", ic, "RIGHT", 5, 0); nm:SetWidth(160); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
+        local ahT = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        ahT:SetPoint("RIGHT", -78, 0); ahT:SetWidth(74); ahT:SetJustifyH("RIGHT"); r.ahTxt = ahT
+        local sBtn = UI.CreateFlatButton(r, 20, 18, "×", function() QS:ToggleSkip(r.entry) end, false)
+        sBtn:SetPoint("RIGHT", -52, 0)
+        sBtn:SetScript("OnEnter", function(sb)
+            GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+            GameTooltip:SetText((r.entry and r.entry.skipped) and "Restore item to sell list" or "Skip item (hide from Quick Sell)")
+            GameTooltip:Show()
+        end)
+        sBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r.skipBtn = sBtn
+        local pBtn = UI.CreateFlatButton(r, 46, 18, "Post", function() QS:PostRow(r.entry) end, true)
+        pBtn:SetPoint("RIGHT", -3, 0)
+        r.postBtn = pBtn
+
+        r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        r:SetScript("OnClick", function(_, mBtn)
+            if mBtn == "RightButton" then QS:ToggleSkip(r.entry) end
+        end)
+
+        r:SetScript("OnEnter", function(selfR)
+            local e = selfR.entry
+            if e and e.link then
+                GameTooltip:SetOwner(selfR, "ANCHOR_RIGHT")
+                pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
+                GameTooltip:AddLine(" ")
+                local unitPost = ComputePostPrice(e.ahMin, e.sellPrice)
+                local gross = unitPost * (e.qty or 1)
+                local net = math.floor(gross * 0.95)
+                GameTooltip:AddLine("|cff88bbffVendor:|r " .. Fmt((e.sellPrice or 0) * (e.qty or 1)) .. "  |  |cffffd233Post:|r " .. Fmt(unitPost) .. " ea")
+                GameTooltip:AddLine("|cff33ff99Est. Net (-5% AH cut):|r " .. Fmt(net) .. (e.skipped and "  |cffff6666(SKIPPED)|r" or ""))
+                GameTooltip:AddLine("|cff888899Click × or Right-Click row to skip/restore.|r")
+                GameTooltip:Show()
+            end
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:Hide()
+        self.rows[i] = r
+    end
+
+    local footTxt = f.vrkFooter:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    footTxt:SetPoint("LEFT", 10, 0)
+    footTxt:SetText("× / RClick = Skip")
+
+    local greyBtn = UI.CreateFlatButton(f.vrkFooter, 58, 18, "NoGrey", function()
+        VRKMageDB = VRKMageDB or {}
+        VRKMageDB.qsHideGrey = (VRKMageDB.qsHideGrey == false)
+        QS.greyBtn:SetText(VRKMageDB.qsHideGrey and "NoGrey" or "Greys+")
+        QS:ScanBags()
+    end, false)
+    greyBtn:SetPoint("RIGHT", -148, 0)
+    self.greyBtn = greyBtn
+
+    local skipViewBtn = UI.CreateFlatButton(f.vrkFooter, 68, 18, "Skips:0", function()
+        QS.showSkipped = not QS.showSkipped
+        QS:ScanBags()
+    end, false)
+    skipViewBtn:SetPoint("RIGHT", -76, 0)
+    self.skipViewBtn = skipViewBtn
+
+    local clrSkipBtn = UI.CreateFlatButton(f.vrkFooter, 66, 18, "Clear Skip", function()
+        if VRKMageDB then VRKMageDB.qsSkipped = {} end
+        QS.showSkipped = false
+        NS.Print("|cff33ff99[Quick Sell]|r Cleared all skipped items.")
+        QS:ScanBags()
+    end, false)
+    clrSkipBtn:SetPoint("RIGHT", -6, 0)
+
+    f:Hide()
+    self.frame = f
+end
+
+function QS:OnAuctionHouseEvent(event, arg1)
+    if event == "AUCTION_HOUSE_SHOW" then
+        ahOpen = true
+        self:Init()
+        local anchor = AuctionHouseFrame or AuctionFrame
+        if anchor and self.toggleBtn then
+            self.toggleBtn:ClearAllPoints()
+            self.toggleBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -142, 2)
+            self.toggleBtn:Show()
+        end
+        if anchor and self.frame then
+            self.frame:ClearAllPoints()
+            self.frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+        end
+        self:ScanBags()
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        ahOpen = false
+        scanning = false
+        if self.frame then self.frame:Hide() end
+        if self.toggleBtn then self.toggleBtn:Hide() end
+    elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
+        self:OnSearchResultsUpdated(NS.Readable(arg1))
+    elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
+        local key = NS.Readable(arg1)
+        local iid = type(key) == "table" and NS.Readable(key.itemID) or nil
+        self:OnSearchResultsUpdated(iid)
+    elseif event == "BAG_UPDATE_DELAYED" and ahOpen and self.frame and self.frame:IsShown() then
+        self:ScanBags()
+    end
+end
+
+function QS:Toggle()
+    if not self.frame then self:Init() end
+    if self.frame:IsShown() then
+        self.frame:Hide()
+    else
+        self:ScanBags()
+        self.frame:Show()
+    end
+end

@@ -2391,7 +2391,11 @@ function Gear:InitAHPanel()
 
     -- Toggle tab button docked on AuctionHouseFrame
     local tabBtn = UI.CreateFlatButton(UIParent, 114, 22, "VRK Upgrades", function()
-        if p:IsShown() then p:Hide() else Gear:UpdateAHPanel(); p:Show() end
+        if p:IsShown() then p:Hide()
+        else
+            if NS.AHQuickSell and NS.AHQuickSell.frame then NS.AHQuickSell.frame:Hide() end
+            Gear:UpdateAHPanel(); p:Show()
+        end
     end, true)
     tabBtn:SetFrameStrata("HIGH")
     if anchor ~= UIParent then tabBtn:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -24, 2)

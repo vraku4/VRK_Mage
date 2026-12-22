@@ -688,6 +688,7 @@ function Options:Init()
     self:AddButtons(5, {
         { "Character Gear Planner", function() if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end end, true },
         { "AH Pro Suite (5 Tabs)",  function() if NS.AHSuitePro then NS.AHSuitePro:Toggle() end end, true },
+        { "AH Quick Sell (Zygor)",  function() if NS.AHQuickSell then NS.AHQuickSell:Toggle() end end, true },
         { "Zygor Step Tracker",     function() if NS.GearRoadmap then NS.GearRoadmap:ToggleZygorTracker() end end, true },
         { "Gear Roadmap (1-60)",    function() if NS.GearRoadmap then NS.GearRoadmap:Toggle() end end },
         { "Forever Codex (7 Tabs)", function() if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end end },
