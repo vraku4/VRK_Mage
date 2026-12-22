@@ -161,12 +161,16 @@ function QS:ScanBags()
                             if name and (not hideGrey or quality > 0) then
                                 local dk = tostring(itemID)
                                 local isComm = false
+                                local gotServerComm = false
                                 if C_AuctionHouse and C_AuctionHouse.GetItemKeyInfo then
                                     local okK, ki = pcall(C_AuctionHouse.GetItemKeyInfo, { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 })
-                                    if okK and type(ki) == "table" then isComm = (NS.Readable(ki.isCommodity) == true) end
+                                    if okK and type(ki) == "table" and ki.isCommodity ~= nil then
+                                        isComm = (NS.Readable(ki.isCommodity) == true)
+                                        gotServerComm = true
+                                    end
                                 end
-                                -- Fallback commodity heuristic: Trade Goods(7), Consumable(0), Reagent(5), Recipe(9)
-                                if not isComm and (classID == 7 or classID == 0 or classID == 5) then isComm = true end
+                                -- Fallback commodity heuristic ONLY when GetItemKeyInfo had no answer
+                                if not gotServerComm and (classID == 7 or classID == 0 or classID == 5) then isComm = true end
 
                                 if not byKey[dk] then
                                     local deVal, deMat = EstimateDisenchantValue(quality, iLevel, classID)
@@ -458,29 +462,50 @@ function QS:PostRow(entry)
     end
 
     local ok = false
+    local okC, cInfo = pcall(C_Container.GetContainerItemInfo, entry.bag, entry.slot)
+    local stackQty = (okC and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
     if entry.isCommodity and C_AuctionHouse and C_AuctionHouse.PostCommodity then
-        local okC, cInfo = pcall(C_Container.GetContainerItemInfo, entry.bag, entry.slot)
-        local stackQty = (okC and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
         ok = pcall(C_AuctionHouse.PostCommodity, loc, duration, stackQty, unitPrice)
         if ok then
             NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each [%s, %s]",
                 entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
         end
     elseif C_AuctionHouse and C_AuctionHouse.PostItem then
-        ok = pcall(C_AuctionHouse.PostItem, loc, duration, unitPrice, unitPrice)
+        -- Modern 12.0+ C_AuctionHouse.PostItem takes 5 args: (itemLocation, duration, quantity, bid, buyout)
+        local errMsg
+        ok, errMsg = pcall(C_AuctionHouse.PostItem, loc, duration, stackQty, unitPrice, unitPrice)
         if ok then
-            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s @ |cffffd233%s|r [%s, %s]",
-                entry.link, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r [%s, %s]",
+                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
+        elseif errMsg then
+            NS.Print("|cffff6666[Quick Sell]|r PostItem failed: " .. tostring(errMsg))
         end
     end
 
     if ok then
-        -- Immediately mark as posted so the next rapid click advances straight to the NEXT item!
+        -- Temporarily mark as "Sending..."/"Posted" so the next rapid click advances straight to the NEXT item!
+        local checkBag, checkSlot, checkID = entry.bag, entry.slot, entry.itemID
         entry.postedNow = true
-        if entry.itemID then recentlyPosted[entry.itemID] = (GetTime and GetTime()) or 0 end
+        if checkID then recentlyPosted[checkID] = (GetTime and GetTime()) or 0 end
         self:UpdateUI()
         if C_Timer and C_Timer.After then
-            C_Timer.After(0.6, function() self:ScanBags() end)
+            C_Timer.After(1.6, function()
+                -- If the item is STILL in the exact same bag slot after 1.6s, the server rejected/didn't post it —
+                -- clear the temporary "Posted" flag so it reverts cleanly instead of staying stuck!
+                if ItemLocation and ItemLocation.CreateFromBagAndSlot and C_Item and C_Item.DoesItemExist then
+                    local stillLoc = ItemLocation:CreateFromBagAndSlot(checkBag, checkSlot)
+                    if stillLoc and C_Item.DoesItemExist(stillLoc) then
+                        local curLink = C_Container.GetContainerItemLink and NS.Readable(C_Container.GetContainerItemLink(checkBag, checkSlot))
+                        local curID = curLink and NS.GetItemIDFromLink(curLink)
+                        if curID == checkID then
+                            if checkID then recentlyPosted[checkID] = nil end
+                            entry.postedNow = false
+                            NS.Print("|cffffaa33[Quick Sell]|r " .. (entry.link or entry.name or "Item") .. " is still in your bag (AH rejected/throttled it — check deposit or try again).")
+                        end
+                    end
+                end
+                self:ScanBags()
+            end)
         end
         return true
     else
@@ -507,7 +532,7 @@ local function IsRecentlyPosted(entry)
     if not entry then return false end
     if entry.postedNow then return true end
     local t = entry.itemID and recentlyPosted[entry.itemID]
-    if t and GetTime and (GetTime() - t) < 8.0 then return true end
+    if t and GetTime and (GetTime() - t) < 2.5 then return true end
     return false
 end
 
