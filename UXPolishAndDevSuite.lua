@@ -372,9 +372,10 @@ local function ShowTextModal(key, titleText, bodyText, height)
     if not f then
         f = CreateFrame("Frame", "VRKMageModal_" .. key, UIParent, "BackdropTemplate")
         f:SetSize(480, height or 300); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.05, 0.05, 0.11, 0.97); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.05, 0.05, 0.11, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         f:SetScript("OnDragStart", function(sf) sf:StartMoving() end)
         f:SetScript("OnDragStop", function(sf) sf:StopMovingOrSizing() end)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")

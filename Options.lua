@@ -357,6 +357,11 @@ function Options:Init()
     f:SetSize(initW, initH)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
+    if NS.UITheme and NS.UITheme.EnableWindowStacking then
+        NS.UITheme.EnableWindowStacking(f)
+    elseif f.SetToplevel then
+        f:SetToplevel(true)
+    end
     f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
     f:SetResizable(true)
     if f.SetResizeBounds then
@@ -366,7 +371,7 @@ function Options:Init()
     end
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    SetFlatBorder(f, 0.045, 0.045, 0.085, 0.97, 0.55, 0.42, 0.95, 0.90)
+    SetFlatBorder(f, 0.045, 0.045, 0.085, 1.0, 0.55, 0.42, 0.95, 0.92)
     if UISpecialFrames then
         local exists = false
         for i = 1, #UISpecialFrames do if UISpecialFrames[i] == "VRKMageOptionsFrame" then exists = true; break end end
@@ -383,7 +388,7 @@ function Options:Init()
     local hdr = CreateFrame("Frame", nil, f, "BackdropTemplate")
     hdr:SetHeight(48); hdr:SetPoint("TOPLEFT", 1, -3); hdr:SetPoint("TOPRIGHT", -1, -3)
     hdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    hdr:SetBackdropColor(0.07, 0.065, 0.13, 0.98)
+    hdr:SetBackdropColor(0.07, 0.065, 0.13, 1.0)
     local hdrLine = hdr:CreateTexture(nil, "ARTWORK")
     hdrLine:SetHeight(1); hdrLine:SetPoint("BOTTOMLEFT"); hdrLine:SetPoint("BOTTOMRIGHT"); hdrLine:SetColorTexture(0.28, 0.25, 0.48, 0.70)
 
@@ -455,7 +460,7 @@ function Options:Init()
     local side = CreateFrame("Frame", nil, f, "BackdropTemplate")
     side:SetWidth(162); side:SetPoint("TOPLEFT", 1, -51); side:SetPoint("BOTTOMLEFT", 1, 41)
     side:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    side:SetBackdropColor(0.055, 0.052, 0.10, 0.96)
+    side:SetBackdropColor(0.055, 0.052, 0.10, 1.0)
     local sideLine = side:CreateTexture(nil, "ARTWORK")
     sideLine:SetWidth(1); sideLine:SetPoint("TOPRIGHT"); sideLine:SetPoint("BOTTOMRIGHT"); sideLine:SetColorTexture(0.26, 0.24, 0.44, 0.65)
 
@@ -937,7 +942,7 @@ function Options:Init()
     local ftr = CreateFrame("Frame", nil, f, "BackdropTemplate")
     ftr:SetHeight(40); ftr:SetPoint("BOTTOMLEFT", 1, 1); ftr:SetPoint("BOTTOMRIGHT", -1, 1)
     ftr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    ftr:SetBackdropColor(0.06, 0.055, 0.11, 0.98)
+    ftr:SetBackdropColor(0.06, 0.055, 0.11, 1.0)
     local ftrLine = ftr:CreateTexture(nil, "ARTWORK")
     ftrLine:SetHeight(1); ftrLine:SetPoint("TOPLEFT"); ftrLine:SetPoint("TOPRIGHT"); ftrLine:SetColorTexture(0.28, 0.25, 0.48, 0.70)
     self.footer = ftr
@@ -1037,5 +1042,8 @@ end
 function Options:Toggle()
     if not self.frame then self:Init() end
     if self.frame:IsShown() then self.frame:Hide()
-    else self:Refresh(); self:ReflowLayout(); self.frame:Show() end
+    else
+        self:Refresh(); self:ReflowLayout(); self.frame:Show()
+        if NS.UITheme and NS.UITheme.BringToFront then NS.UITheme.BringToFront(self.frame) end
+    end
 end

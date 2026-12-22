@@ -583,9 +583,10 @@ function RM:ToggleZygorTracker()
         local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageZygorTracker", UIParent, "BackdropTemplate")
         f:SetSize(310, 140); f:SetPoint("RIGHT", UIParent, "RIGHT", -24, 100); f:SetFrameStrata("MEDIUM")
+        if UI.EnableWindowStacking then UI.EnableWindowStacking(f) end
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        UI.SetFlatBorder(f, 0.045, 0.045, 0.085, 0.97, 0.35, 0.90, 0.55, 0.90)
+        UI.SetFlatBorder(f, 0.045, 0.045, 0.085, 0.98, 0.35, 0.90, 0.55, 0.90)
         local zTop = f:CreateTexture(nil, "OVERLAY")
         zTop:SetHeight(2); zTop:SetPoint("TOPLEFT", 1, -1); zTop:SetPoint("TOPRIGHT", -1, -1); zTop:SetColorTexture(0.35, 0.90, 0.55, 0.95)
 

@@ -466,8 +466,9 @@ local function ShowCopyPopup(text)
     if not copyPopup then
         local f = CreateFrame("Frame", "VRKMageCopyPopup", UIParent, "BackdropTemplate")
         f:SetSize(260, 74); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-        f:SetBackdropColor(0.06, 0.05, 0.12, 0.96); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.06, 0.05, 0.12, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         local eb = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
         eb:SetSize(230, 22); eb:SetPoint("CENTER", 0, -4); eb:SetAutoFocus(true)
         eb:SetScript("OnEscapePressed", function() f:Hide() end)

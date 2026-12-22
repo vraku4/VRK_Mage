@@ -506,8 +506,9 @@ function QoL:OpenProfileExportModal()
     if not profFrame then
         local f = CreateFrame("Frame", "VRKMageProfileExportFrame", UIParent, "BackdropTemplate")
         f:SetSize(400, 180); f:SetPoint("CENTER"); f:SetFrameStrata("FULLSCREEN_DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.06, 0.05, 0.11, 0.98); f:SetBackdropBorderColor(0.65, 0.45, 1.00, 0.98)
+        f:SetBackdropColor(0.06, 0.05, 0.11, 1.0); f:SetBackdropBorderColor(0.65, 0.45, 1.00, 0.98)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 12, -10); t:SetText("|cffc084ffVRK Mage Profile Export / Import v2|r")
         local cls = CreateFrame("Button", nil, f, "UIPanelCloseButton"); cls:SetPoint("TOPRIGHT", -4, -4)
         local eb = CreateFrame("EditBox", nil, f, "BackdropTemplate")

@@ -2363,8 +2363,9 @@ function Gear:ShowAHShareWindow()
     if not self.ahShareFrame then
         local sf = CreateFrame("Frame", "VRKMageAHShareFrame", UIParent, "BackdropTemplate")
         sf:SetSize(380, 170); sf:SetPoint("CENTER"); sf:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(sf) end
         sf:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        sf:SetBackdropColor(0.05, 0.05, 0.12, 0.96); sf:SetBackdropBorderColor(0.55, 0.45, 0.95, 1)
+        sf:SetBackdropColor(0.05, 0.05, 0.12, 1.0); sf:SetBackdropBorderColor(0.55, 0.45, 0.95, 1)
         local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades - Copy / Share (Ctrl+C)")
         local cb = CreateFrame("Button", nil, sf, "UIPanelCloseButton"); cb:SetSize(22, 22); cb:SetPoint("TOPRIGHT", -2, -2)
         local eb = CreateFrame("EditBox", nil, sf)

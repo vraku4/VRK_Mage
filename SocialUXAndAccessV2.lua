@@ -61,10 +61,11 @@ function SU:OpenInbox()
     if not inboxFrame then
         local f = CreateFrame("Frame", "VRKMageInboxFrame", UIParent, "BackdropTemplate")
         f:SetSize(360, 220); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.06, 0.05, 0.12, 0.96); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.06, 0.05, 0.12, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         local cls = CreateFrame("Button", nil, f, "UIPanelCloseButton"); cls:SetPoint("TOPRIGHT", -2, -2)
         local txt = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         txt:SetPoint("TOPLEFT", 12, -38); txt:SetPoint("BOTTOMRIGHT", -12, 12); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
@@ -115,10 +116,11 @@ function SU:ToggleKeySheet()
     if not keySheetFrame then
         local f = CreateFrame("Frame", "VRKMageKeySheet", UIParent, "BackdropTemplate")
         f:SetSize(300, 175); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.05, 0.05, 0.12, 0.96); f:SetBackdropBorderColor(0.45, 0.80, 1.0, 0.95)
+        f:SetBackdropColor(0.05, 0.05, 0.12, 1.0); f:SetBackdropBorderColor(0.45, 0.80, 1.0, 0.95)
         local cls = CreateFrame("Button", nil, f, "UIPanelCloseButton"); cls:SetPoint("TOPRIGHT", -2, -2)
         local txt = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         txt:SetPoint("TOPLEFT", 12, -14); txt:SetPoint("BOTTOMRIGHT", -12, 12); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
@@ -245,8 +247,9 @@ function SU:OpenSetupWizard()
     if not wizardFrame then
         local f = CreateFrame("Frame", "VRKMageSetupWizard", UIParent, "BackdropTemplate")
         f:SetSize(340, 180); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.06, 0.05, 0.14, 0.97); f:SetBackdropBorderColor(0.45, 0.82, 1.0, 0.95)
+        f:SetBackdropColor(0.06, 0.05, 0.14, 1.0); f:SetBackdropBorderColor(0.45, 0.82, 1.0, 0.95)
         local cls = CreateFrame("Button", nil, f, "UIPanelCloseButton"); cls:SetPoint("TOPRIGHT", -2, -2)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         t:SetPoint("TOPLEFT", 14, -14); t:SetText("|cff69ccf0VRK_Mage Quick Setup (#1509)|r")
@@ -270,8 +273,9 @@ function SU:ToggleMinimapFlyout(anchor)
     if not flyoutFrame then
         local f = CreateFrame("Frame", "VRKMageMinimapFlyout", UIParent, "BackdropTemplate")
         f:SetSize(136, 168); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-        f:SetBackdropColor(0.06, 0.05, 0.14, 0.96); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.06, 0.05, 0.14, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         local items = {
             { "Options",    function() if NS.Options then NS.Options:Toggle() end end },
             { "Lock/Unlock",function() if SlashCmdList["VRKMAGE"] then SlashCmdList["VRKMAGE"](VRKMageDB.locked and "unlock" or "lock") end end },

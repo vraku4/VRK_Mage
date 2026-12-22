@@ -418,9 +418,10 @@ function AU:OpenDashboard()
     if not self.dash then
         local f = CreateFrame("Frame", "VRKMageArcaneDashboard", UIParent, "BackdropTemplate")
         f:SetSize(460, 320); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.05, 0.03, 0.11, 0.97); f:SetBackdropBorderColor(0.78, 0.45, 1.0, 0.96)
+        f:SetBackdropColor(0.05, 0.03, 0.11, 1.0); f:SetBackdropBorderColor(0.78, 0.45, 1.0, 0.96)
         f:SetScript("OnDragStart", function(sf) sf:StartMoving() end)
         f:SetScript("OnDragStop", function(sf) sf:StopMovingOrSizing() end)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")

@@ -23,6 +23,30 @@ function UI.GetAccent()
     return c[1], c[2], c[3]
 end
 
+-- Ensures overlapping floating windows never interleave child frame levels
+-- and always rise cleanly above sibling windows on show or click.
+function UI.BringToFront(frame)
+    if frame and frame.Raise then
+        frame:Raise()
+    end
+end
+
+function UI.EnableWindowStacking(frame)
+    if not frame or frame._vrkStackingHooked then return end
+    frame._vrkStackingHooked = true
+    if frame.SetToplevel then
+        frame:SetToplevel(true)
+    end
+    if frame.HookScript then
+        frame:HookScript("OnShow", function(self)
+            UI.BringToFront(self)
+        end)
+        frame:HookScript("OnMouseDown", function(self)
+            UI.BringToFront(self)
+        end)
+    end
+end
+
 function UI.SetFlatBorder(frame, br, bg, bb, ba, er, eg, eb, ea)
     if not frame or not frame.SetBackdrop then return end
     frame:SetBackdrop({
@@ -87,8 +111,9 @@ end
 -- Creates a sleek themed window shell with 2px top accent bar, header, close btn, optional footer
 function UI.SkinWindow(frame, titleText, subText, opts)
     opts = opts or {}
+    UI.EnableWindowStacking(frame)
     local r, g, b = UI.GetAccent()
-    UI.SetFlatBorder(frame, 0.045, 0.045, 0.085, 0.98, r, g, b, 0.85)
+    UI.SetFlatBorder(frame, 0.045, 0.045, 0.085, 1.0, r, g, b, 0.92)
 
     local topAccent = frame:CreateTexture(nil, "OVERLAY")
     topAccent:SetHeight(2)
@@ -102,7 +127,7 @@ function UI.SkinWindow(frame, titleText, subText, opts)
     hdr:SetPoint("TOPLEFT", 1, -3)
     hdr:SetPoint("TOPRIGHT", -1, -3)
     hdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    hdr:SetBackdropColor(0.07, 0.065, 0.13, 0.98)
+    hdr:SetBackdropColor(0.07, 0.065, 0.13, 1.0)
     local hLine = hdr:CreateTexture(nil, "ARTWORK")
     hLine:SetHeight(1); hLine:SetPoint("BOTTOMLEFT"); hLine:SetPoint("BOTTOMRIGHT")
     hLine:SetColorTexture(0.28, 0.25, 0.48, 0.72)
@@ -134,7 +159,7 @@ function UI.SkinWindow(frame, titleText, subText, opts)
         ftr:SetPoint("BOTTOMLEFT", 1, 1)
         ftr:SetPoint("BOTTOMRIGHT", -1, 1)
         ftr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        ftr:SetBackdropColor(0.06, 0.055, 0.11, 0.98)
+        ftr:SetBackdropColor(0.06, 0.055, 0.11, 1.0)
         local fLine = ftr:CreateTexture(nil, "ARTWORK")
         fLine:SetHeight(1); fLine:SetPoint("TOPLEFT"); fLine:SetPoint("TOPRIGHT")
         fLine:SetColorTexture(0.28, 0.25, 0.48, 0.72)

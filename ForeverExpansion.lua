@@ -343,12 +343,14 @@ function FE:ToggleCodex(initialTab)
         self:SelectTab(string.upper(initialTab))
         self:ReflowLayout()
         self.codexFrame:Show()
+        if NS.UITheme and NS.UITheme.BringToFront then NS.UITheme.BringToFront(self.codexFrame) end
     elseif self.codexFrame:IsShown() then
         self.codexFrame:Hide()
     else
         self:SelectTab(self.activeTab or "BIS")
         self:ReflowLayout()
         self.codexFrame:Show()
+        if NS.UITheme and NS.UITheme.BringToFront then NS.UITheme.BringToFront(self.codexFrame) end
     end
 end
 

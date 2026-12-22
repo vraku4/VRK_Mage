@@ -210,9 +210,10 @@ function CEP:OpenDiagBundle()
     if not self.bundleFrame then
         local f = CreateFrame("Frame", "VRKMageDiagBundle", UIParent, "BackdropTemplate")
         f:SetSize(440, 220); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.05, 0.05, 0.10, 0.96); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.05, 0.05, 0.10, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         f:SetScript("OnDragStart", function(sf) sf:StartMoving() end)
         f:SetScript("OnDragStop", function(sf) sf:StopMovingOrSizing() end)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -251,9 +252,10 @@ function CEP:OpenToolsLauncher()
     if not self.toolsFrame then
         local f = CreateFrame("Frame", "VRKMageToolsLauncher", UIParent, "BackdropTemplate")
         f:SetSize(410, 396); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.05, 0.05, 0.11, 0.96); f:SetBackdropBorderColor(0.45, 0.78, 1.0, 0.95)
+        f:SetBackdropColor(0.05, 0.05, 0.11, 1.0); f:SetBackdropBorderColor(0.45, 0.78, 1.0, 0.95)
         f:SetScript("OnDragStart", function(sf) sf:StartMoving() end)
         f:SetScript("OnDragStop", function(sf) sf:StopMovingOrSizing() end)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")

@@ -156,10 +156,11 @@ function UX:OpenCommandPalette(initial)
     if not paletteFrame then
         local f = CreateFrame("Frame", "VRKMageCmdPalette", UIParent, "BackdropTemplate")
         f:SetSize(380, 260); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.06, 0.05, 0.12, 0.97); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
+        f:SetBackdropColor(0.06, 0.05, 0.12, 1.0); f:SetBackdropBorderColor(0.55, 0.42, 0.95, 0.95)
         local cls = CreateFrame("Button", nil, f, "UIPanelCloseButton"); cls:SetPoint("TOPRIGHT", -2, -2)
         local eb = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
         eb:SetSize(330, 22); eb:SetPoint("TOPLEFT", 14, -14); eb:SetAutoFocus(true)

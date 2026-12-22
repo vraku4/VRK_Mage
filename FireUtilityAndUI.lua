@@ -313,9 +313,10 @@ function FU:OpenDashboard()
     if not self.dash then
         local f = CreateFrame("Frame", "VRKMageFireDashboard", UIParent, "BackdropTemplate")
         f:SetSize(460, 336); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        if NS.UITheme and NS.UITheme.EnableWindowStacking then NS.UITheme.EnableWindowStacking(f) end
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.10, 0.04, 0.02, 0.97); f:SetBackdropBorderColor(1.0, 0.50, 0.16, 0.96)
+        f:SetBackdropColor(0.10, 0.04, 0.02, 1.0); f:SetBackdropBorderColor(1.0, 0.50, 0.16, 0.96)
         f:SetScript("OnDragStart", function(sf) sf:StartMoving() end)
         f:SetScript("OnDragStop", function(sf) sf:StopMovingOrSizing() end)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
