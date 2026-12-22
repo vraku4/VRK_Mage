@@ -462,36 +462,43 @@ function QS:PostRow(entry)
     end
 
     local ok = false
+    local retVal = nil
     local okC, cInfo = pcall(C_Container.GetContainerItemInfo, entry.bag, entry.slot)
     local stackQty = (okC and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
+    self._lastPostTime = (GetTime and GetTime()) or 0
+    self._lastPostItem = entry.name or "item"
+    self._lastPostError = nil
     if entry.isCommodity and C_AuctionHouse and C_AuctionHouse.PostCommodity then
-        ok = pcall(C_AuctionHouse.PostCommodity, loc, duration, stackQty, unitPrice)
+        ok, retVal = pcall(C_AuctionHouse.PostCommodity, loc, duration, stackQty, unitPrice)
         if ok then
-            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each [%s, %s]",
-                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each [%s, %s]%s",
+                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h",
+                (retVal == true) and " |cffffaa33(confirm required!)|r" or ""))
+        elseif retVal then
+            NS.Print("|cffff6666[Quick Sell]|r PostCommodity error: " .. tostring(retVal))
         end
     elseif C_AuctionHouse and C_AuctionHouse.PostItem then
         -- Modern 12.0+ C_AuctionHouse.PostItem takes 5 args: (itemLocation, duration, quantity, bid, buyout)
-        local errMsg
-        ok, errMsg = pcall(C_AuctionHouse.PostItem, loc, duration, stackQty, unitPrice, unitPrice)
+        ok, retVal = pcall(C_AuctionHouse.PostItem, loc, duration, stackQty, unitPrice, unitPrice)
         if ok then
-            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r [%s, %s]",
-                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
-        elseif errMsg then
-            NS.Print("|cffff6666[Quick Sell]|r PostItem failed: " .. tostring(errMsg))
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r [%s, %s]%s",
+                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h",
+                (retVal == true) and " |cffffaa33(confirm required!)|r" or ""))
+        elseif retVal then
+            NS.Print("|cffff6666[Quick Sell]|r PostItem error: " .. tostring(retVal))
         end
     end
 
     if ok then
-        -- Temporarily mark as "Sending..."/"Posted" so the next rapid click advances straight to the NEXT item!
+        -- Temporarily mark as "Posted" so the next rapid click advances straight to the NEXT item!
         local checkBag, checkSlot, checkID = entry.bag, entry.slot, entry.itemID
+        local postComm = entry.isCommodity and true or false
         entry.postedNow = true
         if checkID then recentlyPosted[checkID] = (GetTime and GetTime()) or 0 end
         self:UpdateUI()
         if C_Timer and C_Timer.After then
             C_Timer.After(1.6, function()
-                -- If the item is STILL in the exact same bag slot after 1.6s, the server rejected/didn't post it —
-                -- clear the temporary "Posted" flag so it reverts cleanly instead of staying stuck!
+                -- If the item is STILL in the exact same bag slot after 1.6s, the server rejected/didn't post it!
                 if ItemLocation and ItemLocation.CreateFromBagAndSlot and C_Item and C_Item.DoesItemExist then
                     local stillLoc = ItemLocation:CreateFromBagAndSlot(checkBag, checkSlot)
                     if stillLoc and C_Item.DoesItemExist(stillLoc) then
@@ -500,7 +507,9 @@ function QS:PostRow(entry)
                         if curID == checkID then
                             if checkID then recentlyPosted[checkID] = nil end
                             entry.postedNow = false
-                            NS.Print("|cffffaa33[Quick Sell]|r " .. (entry.link or entry.name or "Item") .. " is still in your bag (AH rejected/throttled it — check deposit or try again).")
+                            local why = QS._lastPostError and (" — Blizzard: |cffff6666" .. QS._lastPostError .. "|r") or ""
+                            NS.Print(string.format("|cffffaa33[Quick Sell]|r %s still in bag (comm=%s, qty=%d, price=%s, dur=%d)%s",
+                                entry.link or entry.name or "Item", tostring(postComm), stackQty, Fmt(unitPrice), duration, why))
                         end
                     end
                 end
@@ -1014,6 +1023,17 @@ function QS:Init()
     f:Hide()
     self.frame = f
     self:Reflow()
+
+    -- Dedicated lightweight UI_ERROR_MESSAGE listener to capture exact Blizzard AH post errors
+    local errF = CreateFrame("Frame")
+    errF:RegisterEvent("UI_ERROR_MESSAGE")
+    errF:SetScript("OnEvent", function(_, _, a1, a2)
+        if not ahOpen or not QS._lastPostTime or not GetTime or (GetTime() - QS._lastPostTime) > 2.0 then return end
+        local msg = NS.Readable(a2) or (type(NS.Readable(a1)) == "string" and NS.Readable(a1)) or nil
+        if type(msg) == "string" and msg ~= "" then
+            QS._lastPostError = msg
+        end
+    end)
 end
 
 function QS:OnAuctionHouseEvent(event, arg1)
@@ -1051,6 +1071,11 @@ function QS:OnAuctionHouseEvent(event, arg1)
         self:OnSearchResultsUpdated(iid, key)
     elseif event == "BAG_UPDATE_DELAYED" and ahOpen and self.frame and self.frame:IsShown() then
         self:ScanBags()
+    elseif event == "UI_ERROR_MESSAGE" and ahOpen then
+        local msg = NS.Readable(arg1)
+        if type(msg) == "string" and self._lastPostTime and GetTime and (GetTime() - self._lastPostTime) < 2.0 then
+            self._lastPostError = msg
+        end
     end
 end
 
