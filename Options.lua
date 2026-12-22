@@ -400,6 +400,8 @@ function Options:Init()
 
     local close = CreateFrame("Button", nil, hdr, "UIPanelCloseButton")
     close:SetSize(26, 26); close:SetPoint("RIGHT", -6, 0)
+    close:SetScript("OnClick", function() f:Hide() end)
+    f:HookScript("OnShow", function() if hdr then hdr:Show() end end)
 
     -- Segmented 4-Pill Spec Switcher
     self.specPills = {}
@@ -577,6 +579,33 @@ function Options:Init()
     -- TAB 2: Rotation
     -- ========================================================================
     self:AddHeader(2, "ROTATION ENGINE")
+    self:AddButtons(2, {
+        { isCycle = true,
+          getter = function() return (VRKMageDB and VRKMageDB.showRotation ~= false) and true or false end,
+          cycler = function(v) return not v end,
+          formatter = function(v) return v and "Rotation: |cff33ff99ON|r" or "Rotation: |cffff6644OFF|r" end,
+          postFn = function(v)
+              if VRKMageDB then VRKMageDB.showRotation = v end
+              if NS.Rotation then NS.Rotation:ApplySettings() end
+              ApplyAll()
+              NS.Print("Rotation helper: " .. (v and "|cff33ff99ON|r" or "|cffff6644OFF|r"))
+          end },
+        { isCycle = true,
+          getter = function() return (VRKMageDB and (VRKMageDB.rotUnlocked == true or not VRKMageDB.locked)) and true or false end,
+          cycler = function(v) return not v end,
+          formatter = function(v) return v and "Lock Rotation" or "Move Rotation" end,
+          postFn = function(v)
+              if NS.Rotation and NS.Rotation.SetUnlocked then
+                  NS.Rotation:SetUnlocked(v)
+              elseif VRKMageDB then
+                  VRKMageDB.rotUnlocked = v
+                  ApplyAll()
+              end
+          end },
+        { "Reset Rot Pos", function()
+              if NS.Rotation and NS.Rotation.ResetPos then NS.Rotation:ResetPos() end
+          end },
+    }, 24)
     self:AddChecks(2, {
         { "Rotation (NOW + NEXT)",  "Enable smart rotation advisor",             "showRotation", ApplyAll },
         { "Rotation combat-only",   "Hide rotation out of combat",               "combatOnlyRot", ApplyAll },

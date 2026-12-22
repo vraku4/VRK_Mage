@@ -307,6 +307,13 @@ end
 
 function NS.CheckCloseRangeSafe(unit)
     unit = unit or "target"
+    -- CheckInteractDistance is restricted in combat / instances on WoW 12.0+ / Forever
+    -- and fires [ADDON_ACTION_BLOCKED] even when wrapped in pcall().
+    if InCombatLockdown and InCombatLockdown() then return false end
+    if IsInInstance then
+        local okI, inInst = pcall(IsInInstance)
+        if okI and NS.Readable(inInst) == true then return false end
+    end
     if not (CheckInteractDistance and UnitExists(unit)) then return false end
     local ok, res = pcall(CheckInteractDistance, unit, 3)
     return ok and NS.Readable(res) == true

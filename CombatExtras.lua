@@ -149,13 +149,9 @@ function Extra:EvaluateAlerts(buffs, targetDebuffs)
     -- #9 Frost Winter's Chill 5/5 Audio Cue + Banner ONLY when Cone of Cold is in range!
     if spec == "FROST" and targetDebuffs then
         local wc = targetDebuffs["winter's chill"]
-        local inCoCRange = false
-        if CheckInteractDistance then
-            local ok, close = pcall(CheckInteractDistance, "target", 3)
-            inCoCRange = ok and NS.Readable(close) == true
-        end
-        if not inCoCRange and NS.IsSpellInRangeSafe("Cone of Cold", "target") then
-            inCoCRange = CheckInteractDistance and false or true
+        local inCoCRange = NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
+        if not inCoCRange and not (CheckInteractDistance) and NS.IsSpellInRangeSafe("Cone of Cold", "target") then
+            inCoCRange = true
         end
         if wc and (wc.stacks or 0) >= 5 and inCoCRange and NS.IsSpellKnownByName("Cone of Cold") and NS.IsSpellReady("Cone of Cold") then
             local guid = (UnitGUID and NS.Readable(UnitGUID("target"))) or "t"

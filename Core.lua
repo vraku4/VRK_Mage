@@ -238,6 +238,7 @@ local DEFAULTS = {
     manaGraphPos          = { point = "CENTER", relPoint = "CENTER", x = 170, y = -90 },
     pos                   = { point = "CENTER", relPoint = "CENTER", x = 0, y = 135 },
     rotPos                = { point = "CENTER", relPoint = "CENTER", x = 0, y = -28 },
+    rotUnlocked           = false,
     abPos                 = { point = "CENTER", relPoint = "CENTER", x = 0, y = -90 },
     cdPos                 = { point = "CENTER", relPoint = "CENTER", x = 0, y = -138 },
     chanPos               = { point = "CENTER", relPoint = "CENTER", x = 0, y = -182 },
@@ -1622,6 +1623,7 @@ SlashCmdList["VRKMAGE"] = function(msg)
         NS.Print("Testing Upgrade Popup for 8 seconds.")
     elseif cmd == "lock" then
         VRKMageDB.locked = true
+        VRKMageDB.rotUnlocked = false
         NS.Procs.testEndTime = 0
         Core:ApplyAllSettings()
         Core:ScanAuras()
@@ -1647,6 +1649,21 @@ SlashCmdList["VRKMAGE"] = function(msg)
         if NS.Rotation then NS.Rotation:UpdateAoEButton() end
         Core:ScanAuras()
         NS.Print("Rotation mode: " .. (VRKMageDB.rotAoE and "|cffffcc33AoE|r" or "|cff69ccf0Single-Target (ST)|r"))
+    elseif cmd == "rot" or cmd == "rotation" then
+        local a = string.lower(arg or "")
+        if a == "on" or a == "show" then
+            if NS.Rotation then NS.Rotation:ToggleEnabled(true) end
+        elseif a == "off" or a == "hide" then
+            if NS.Rotation then NS.Rotation:ToggleEnabled(false) end
+        elseif a == "move" or a == "unlock" then
+            if NS.Rotation then NS.Rotation:SetUnlocked(true) end
+        elseif a == "lock" then
+            if NS.Rotation then NS.Rotation:SetUnlocked(false) end
+        elseif a == "reset" then
+            if NS.Rotation then NS.Rotation:ResetPos() end
+        else
+            if NS.Rotation then NS.Rotation:ToggleEnabled() end
+        end
     elseif cmd == "gear" then
         if NS.GearAdvisor then NS.GearAdvisor:PrintGearAudit() end
     elseif cmd == "ah" then

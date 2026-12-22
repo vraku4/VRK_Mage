@@ -81,11 +81,8 @@ end
 local function GetTargetRangeInfo()
     if not UnitExists("target") or not UnitCanAttack("player", "target") or UnitIsDead("target") then return nil end
     local isFrost = (NS.GetActiveSpec() == "FROST")
-    if CheckInteractDistance then
-        local ok3, c10 = pcall(CheckInteractDistance, "target", 3)
-        if ok3 and NS.Readable(c10) == true then
-            return isFrost and "DANGER!" or "<=10y", isFrost and 1.0 or 0.25, isFrost and 0.25 or 1.0, isFrost and 0.20 or 0.50
-        end
+    if NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") then
+        return isFrost and "DANGER!" or "<=10y", isFrost and 1.0 or 0.25, isFrost and 0.25 or 1.0, isFrost and 0.20 or 0.50
     end
     if NS.IsSpellKnownByName("Fire Blast") and NS.IsSpellInRangeSafe("Fire Blast", "target") then
         return isFrost and "NOVA 20y" or "10-20y", 1.00, 0.80, 0.25

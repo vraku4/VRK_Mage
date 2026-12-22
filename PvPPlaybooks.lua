@@ -195,7 +195,7 @@ function PP:EvaluatePvPAlerts(buffs, debuffs)
 
     local _, cls = UnitClass("target")
     cls = NS.Readable(cls) or ""
-    local close10 = CheckInteractDistance and NS.Readable(CheckInteractDistance("target", 3)) == true
+    local close10 = NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
 
     -- #423 Hunter Deadzone & #424 Priest/Warrior Fear Range
     if cls == "HUNTER" and close10 then

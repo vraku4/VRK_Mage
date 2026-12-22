@@ -271,20 +271,17 @@ function PvP:OnFrostNovaCast()
     -- Slight delay to confirm debuff wasn't resisted when targeting an enemy
     C_Timer.After(0.15, function()
         local applied = true
-        if UnitExists("target") and UnitCanAttack("player", "target") and CheckInteractDistance then
-            local ok, close = pcall(CheckInteractDistance, "target", 3)
-            if ok and NS.Readable(close) == true then
-                local debuff = false
-                if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-                    for i = 1, 40 do
-                        local okA, a = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL")
-                        if not okA or not a then break end
-                        local n = NS.Readable(a.name)
-                        if type(n) == "string" and string.find(string.lower(n), "frost nova", 1, true) then debuff = true; break end
-                    end
+        if UnitExists("target") and UnitCanAttack("player", "target") and NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") then
+            local debuff = false
+            if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+                for i = 1, 40 do
+                    local okA, a = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL")
+                    if not okA or not a then break end
+                    local n = NS.Readable(a.name)
+                    if type(n) == "string" and string.find(string.lower(n), "frost nova", 1, true) then debuff = true; break end
                 end
-                applied = debuff
             end
+            applied = debuff
         end
         if applied and self.novaBar then
             novaEndTime = GetTime() + NOVA_DURATION

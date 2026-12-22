@@ -554,12 +554,9 @@ function GB:CheckSheepCleaveRisk()
     if not (NS.Alerts and NS.Alerts.IsPolymorphActive and NS.Alerts:IsPolymorphActive()) then return end
     local now = GetTime()
     if (now - lastCleavedWarn) < 12 then return end
-    if SafeUnitExists("focus") and CheckInteractDistance then
-        local ok, close = pcall(CheckInteractDistance, "focus", 3)
-        if ok and NS.Readable(close) == true then
-            lastCleavedWarn = now
-            NS.Alerts:ShowToast("|cffff7744Sheep close to melee/you — watch cleave!|r", 2.5)
-        end
+    if SafeUnitExists("focus") and NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("focus") then
+        lastCleavedWarn = now
+        NS.Alerts:ShowToast("|cffff7744Sheep close to melee/you — watch cleave!|r", 2.5)
     end
 end
 

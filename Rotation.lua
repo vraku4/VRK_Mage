@@ -420,9 +420,7 @@ local function GetTargetHealthPct()
 end
 
 local function IsTargetCloseRange()
-    if not UnitExists("target") or not CheckInteractDistance then return false end
-    local ok, close = pcall(CheckInteractDistance, "target", 3)
-    return ok and NS.Readable(close) == true
+    return NS.CheckCloseRangeSafe and NS.CheckCloseRangeSafe("target") or false
 end
 
 local function IsPlayerChannelingSpell(substr)
@@ -475,11 +473,65 @@ function Rotation:Init()
     })
     f:SetBackdropColor(0.05, 0.04, 0.10, 0.84)
     f:SetBackdropBorderColor(0.55, 0.35, 0.90, 0.85)
-    f:SetScript("OnDragStart", function(sf) if not (VRKMageDB and VRKMageDB.locked) then sf:StartMoving() end end)
+    f:SetScript("OnDragStart", function(sf)
+        if not (VRKMageDB and VRKMageDB.locked) or (VRKMageDB and VRKMageDB.rotUnlocked) then
+            sf:StartMoving()
+        end
+    end)
     f:SetScript("OnDragStop", function(sf)
         sf:StopMovingOrSizing()
         if NS.Core then NS.Core:SnapFramePos(sf, "rotPos") end
     end)
+    f:SetScript("OnMouseUp", function(_, btn)
+        if btn == "RightButton" and VRKMageDB and VRKMageDB.rotUnlocked then
+            Rotation:SetUnlocked(false)
+        end
+    end)
+    f:SetScript("OnEnter", function(sf)
+        if VRKMageDB and (VRKMageDB.rotUnlocked or not VRKMageDB.locked) then
+            GameTooltip:SetOwner(sf, "ANCHOR_TOP")
+            GameTooltip:SetText("Rotation HUD", 0.41, 0.80, 0.94)
+            GameTooltip:AddLine("Left-Drag to move anywhere", 1, 1, 1)
+            GameTooltip:AddLine("Right-Click to lock position", 0.85, 0.85, 0.95)
+            GameTooltip:AddLine("Click X to hide (toggle back in Options or /vrkmage rot)", 0.70, 0.70, 0.80)
+            GameTooltip:Show()
+        end
+    end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    local closeBtn = CreateFrame("Button", nil, f, "BackdropTemplate")
+    closeBtn:SetSize(16, 16)
+    closeBtn:SetPoint("TOPLEFT", f, "TOPRIGHT", 2, 0)
+    closeBtn:SetBackdrop({
+        bgFile   = "Interface\\Buttons\\WHITE8x8",
+        edgeFile = "Interface\\Buttons\\WHITE8x8",
+        edgeSize = 1,
+    })
+    closeBtn:SetBackdropColor(0.28, 0.08, 0.10, 0.95)
+    closeBtn:SetBackdropBorderColor(0.95, 0.35, 0.35, 0.95)
+    local closeLbl = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    closeLbl:SetPoint("CENTER", 0, 0)
+    closeLbl:SetText("X")
+    closeLbl:SetTextColor(1, 0.85, 0.85)
+    closeBtn:SetScript("OnClick", function()
+        if VRKMageDB then
+            VRKMageDB.showRotation = false
+            VRKMageDB.rotUnlocked = false
+        end
+        Rotation:ApplySettings()
+        if NS.Options and NS.Options.Refresh then NS.Options:Refresh() end
+        if NS.Core then NS.Core:ScanAuras() end
+        NS.Print("Rotation helper: |cffff6644OFF|r (type |cff69ccf0/vrkmage rot|r to show again)")
+    end)
+    closeBtn:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Hide Rotation Helper", 1, 0.5, 0.5)
+        GameTooltip:AddLine("Toggle back on in Options -> Rotation or /vrkmage rot", 0.9, 0.9, 0.9)
+        GameTooltip:Show()
+    end)
+    closeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    closeBtn:Hide()
+    self.closeBtn = closeBtn
 
     local phaseText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     phaseText:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -4)
@@ -633,15 +685,65 @@ function Rotation:UpdateAoEButton(suggestAoE)
     end
 end
 
+function Rotation:SetUnlocked(unlocked)
+    if not VRKMageDB then return end
+    if unlocked then
+        VRKMageDB.showRotation = true
+        VRKMageDB.rotUnlocked = true
+        NS.Print("Rotation frame |cff33ff99UNLOCKED|r — drag to move, Right-Click to lock (or |cff69ccf0/vrkmage rot lock|r).")
+    else
+        VRKMageDB.rotUnlocked = false
+        if not VRKMageDB.locked then
+            NS.Print("Rotation frame unlocked because global Unlock Frames is active (use |cff69ccf0/vrkmage lock|r).")
+        else
+            NS.Print("Rotation frame |cffff6644LOCKED|r.")
+        end
+    end
+    self:ApplySettings()
+    if NS.Options and NS.Options.Refresh then NS.Options:Refresh() end
+    if NS.Core then NS.Core:ScanAuras() end
+end
+
+function Rotation:ToggleEnabled(forceState)
+    if not VRKMageDB then return end
+    if forceState ~= nil then
+        VRKMageDB.showRotation = forceState and true or false
+    else
+        VRKMageDB.showRotation = (VRKMageDB.showRotation == false)
+    end
+    if not VRKMageDB.showRotation then VRKMageDB.rotUnlocked = false end
+    self:ApplySettings()
+    if NS.Options and NS.Options.Refresh then NS.Options:Refresh() end
+    if NS.Core then NS.Core:ScanAuras() end
+    NS.Print("Rotation helper: " .. (VRKMageDB.showRotation and "|cff33ff99ON|r" or "|cffff6644OFF|r"))
+end
+
+function Rotation:ResetPos()
+    if not VRKMageDB then return end
+    VRKMageDB.rotPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -28 }
+    self:ApplySettings()
+    NS.Print("Rotation position reset to center.")
+end
+
 function Rotation:ApplySettings()
     if not self.frame or not VRKMageDB then return end
     local cfg = VRKMageDB
+    local unlocked = (not cfg.locked) or (cfg.rotUnlocked == true)
     self.frame:SetScale(cfg.scale or 1.0)
     self.frame:SetSize(cfg.rotShowThird and 180 or 142, 82)
-    self.frame:EnableMouse(not cfg.locked)
+    self.frame:EnableMouse(unlocked)
+    if self.closeBtn then self.closeBtn:SetShown(unlocked) end
+    if unlocked then
+        self.frame:SetBackdropBorderColor(0.30, 0.90, 1.00, 0.98)
+    else
+        self.frame:SetBackdropBorderColor(0.55, 0.35, 0.90, 0.85)
+    end
     if cfg.rotPos and cfg.rotPos.point then
         self.frame:ClearAllPoints()
         self.frame:SetPoint(cfg.rotPos.point, UIParent, cfg.rotPos.relPoint or cfg.rotPos.point, cfg.rotPos.x or 0, cfg.rotPos.y or -28)
+    end
+    if cfg.showRotation == false then
+        self.frame:Hide()
     end
     self:UpdateAoEButton()
 end
@@ -1105,7 +1207,7 @@ function Rotation:Evaluate(buffs, debuffs, targetDebuffs)
 
     local now = GetTime()
     local testActive = NS.Procs and NS.Procs.testEndTime and NS.Procs.testEndTime > now
-    local unlocked = not cfg.locked
+    local unlocked = (not cfg.locked) or (cfg.rotUnlocked == true)
     local spec = NS.GetActiveSpec()
     local specMeta = NS.GetSpecMeta(spec)
 
