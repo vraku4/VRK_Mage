@@ -1655,6 +1655,65 @@ function Gear:BuildItemLinkFromKey(itemKey)
     return "item:" .. itemID
 end
 
+local usableCache = {}
+local usableCacheLvl = -1
+
+local function IsColorRed(col)
+    if type(col) ~= "table" then return false end
+    local r = NS.Readable(col.r)
+    local g = NS.Readable(col.g)
+    local b = NS.Readable(col.b)
+    if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return false end
+    return r >= 0.80 and g <= 0.32 and b <= 0.32
+end
+
+-- True "Usable Only" check (matches Blizzard's red tooltip requirements:
+-- Level, Profession/Skill e.g. Blacksmithing, Class, Race, Rep, Armor/Weapon type!)
+local function IsItemTrulyUsableByPlayer(link, itemID, pLvl)
+    if not link then return true end
+    if usableCacheLvl ~= pLvl then
+        usableCache = {}
+        usableCacheLvl = pLvl
+    end
+    if itemID and usableCache[itemID] ~= nil then
+        return usableCache[itemID]
+    end
+    local usable = true
+    if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+        local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+        if ok and type(data) == "table" and type(data.lines) == "table" then
+            for i = 1, math.min(24, #data.lines) do
+                local ln = data.lines[i]
+                if ln then
+                    local lt = NS.Readable(ln.leftText)
+                    local rt = NS.Readable(ln.rightText)
+                    -- Any red armor/weapon proficiency on right side (e.g. Plate, Mail, Leather, Axe)
+                    if type(rt) == "string" and rt ~= "" and IsColorRed(ln.rightColor) then
+                        usable = false
+                        break
+                    end
+                    -- Any red requirement line (Requires Level X, Requires Blacksmithing (215), Classes:, Races:, etc.)
+                    if type(lt) == "string" and lt ~= "" and IsColorRed(ln.leftColor) then
+                        local lowL = string.lower(lt)
+                        if string.find(lowL, "requires ", 1, true)
+                            or string.find(lowL, "classes:", 1, true)
+                            or string.find(lowL, "races:", 1, true)
+                            or string.find(lowL, "only", 1, true)
+                            or string.find(lowL, "must have", 1, true)
+                            or string.find(lowL, "reputation", 1, true)
+                            or string.find(lowL, "rank ", 1, true) then
+                            usable = false
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if itemID then usableCache[itemID] = usable end
+    return usable
+end
+
 local function MatchesCategory(itemID, classID, subClassID, name, mode)
     local low = type(name) == "string" and string.lower(name) or ""
     -- Exclude non-usable writs, recipes & formulas that share potion/enchant keywords
@@ -1700,8 +1759,23 @@ local function MatchesCategory(itemID, classID, subClassID, name, mode)
         return false
     elseif mode == "ENCHANTS" then
         if classID ~= nil and classID ~= 0 and classID ~= 8 then return false end
+        -- Exclude drinking potions/elixirs/flasks/mana wells from Enchants tab
+        if string.find(low, "potion", 1, true)
+            or string.find(low, "elixir", 1, true)
+            or string.find(low, "flask", 1, true)
+            or string.find(low, "mana well", 1, true) then
+            return false
+        end
         local specTag = guide.enchants and guide.enchants[itemID]
         if specTag then return true, specTag, 100 end
+        local isEnhType = (classID == 8) or (classID == 0 and subClassID == 6)
+            or string.find(low, "enchant", 1, true)
+            or string.find(low, "wizard oil", 1, true)
+            or string.find(low, "mana oil", 1, true)
+            or string.find(low, "armor kit", 1, true)
+            or string.find(low, "arcanum of", 1, true)
+            or string.find(low, "spurs", 1, true)
+        if not isEnhType then return false end
         if guide.enchKeywords then
             for i = 1, #guide.enchKeywords do
                 if string.find(low, guide.enchKeywords[i], 1, true) then
@@ -1709,7 +1783,6 @@ local function MatchesCategory(itemID, classID, subClassID, name, mode)
                 end
             end
         end
-        -- classID 0 sub 6 = Item Enhancement, classID 8 = Item Enhancement (modern)
         if classID == 8 or (classID == 0 and subClassID == 6) then return true, "ENCH", 40 end
         if string.find(low, "enchant ", 1, true)
             or string.find(low, "scroll of enchant", 1, true)
@@ -1890,7 +1963,7 @@ function Gear:ScanAuctionHouse(printSummary)
         end
 
         if isCategory then
-            if onlyCurLv and info.reqLevel and info.reqLevel > pLvl then return end
+            if onlyCurLv and ((info.reqLevel and info.reqLevel > pLvl) or not IsItemTrulyUsableByPlayer(info.link, itemID, pLvl)) then return end
             local okM, matchTag, prio = MatchesCategory(itemID, info.classID, info.subClassID, info.name, ahFilterMode)
             if okM then
                 local dk = tostring(itemID)
@@ -1907,7 +1980,7 @@ function Gear:ScanAuctionHouse(printSummary)
         -- Gear upgrade evaluation (#6 Min Quality filter)
         if minQual > 0 and (info.quality or 1) < minQual then return end
         if targetSlotDef and not targetSlotDef.loc[info.equipLoc] then return end
-        if onlyCurLv and info.reqLevel > pLvl then return end
+        if onlyCurLv and ((info.reqLevel and info.reqLevel > pLvl) or not IsItemTrulyUsableByPlayer(info.link, itemID, pLvl)) then return end
         local cmp = self:Compare(info.link)
         if cmp and cmp.verdict == "UPGRADE" then
             local dk = NS.GetItemKeyNoEnchant(info.link) or tostring(itemID)
@@ -2564,14 +2637,14 @@ function Gear:InitAHPanel()
     setBtn:SetPoint("LEFT", eb, "RIGHT", 4, 0)
 
     local lvBtn = UI.CreateFlatButton(p, 58, 20, "Usable", function()
+        usableCache = {}
         if VRKMageDB then VRKMageDB.gearAHOnlyUsableLevel = (VRKMageDB.gearAHOnlyUsableLevel == false) end
         Gear:RefreshAHUI(); Gear:ScanAuctionHouse(false)
     end, false)
     lvBtn:SetScript("OnEnter", function(sb)
         GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Usable Items Only (Client-Side)")
-        GameTooltip:AddLine("Hides items above your level, Craftsman's Writs/Recipes, and unequippable gear across Gear, Pots, Enchants & Ports.", 0.9, 0.9, 0.95, true)
-        GameTooltip:AddLine("|cff888899Done client-side so WoW Forever AH never returns 'No items found'.|r", 0.75, 0.75, 0.85, true)
+        GameTooltip:SetText("Usable Items Only (Everywhere)")
+        GameTooltip:AddLine("Reads tooltip red requirements to hide items you cannot use right now: level, profession (e.g. Blacksmithing), class, race, rep, armor/weapon type, Writs & Recipes across Gear, Pots, Enchants & Ports.", 0.9, 0.9, 0.95, true)
         GameTooltip:Show()
     end)
     lvBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
