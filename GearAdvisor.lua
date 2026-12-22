@@ -1,4 +1,4 @@
-﻿local ADDON_NAME, NS = ...
+local ADDON_NAME, NS = ...
 if not NS.IS_MAGE then return end
 
 local Gear = {}
@@ -451,44 +451,44 @@ end
 -- #13 & #92 FIXED & Spec-Aware Pre-BiS + Raid Wishlist (removed 7721 Hand of Righteousness, fixed Illusionary Rod 7713!)
 local MAGE_WISHLIST = {
     -- Leveling / Mid Dungeon
-    [7714]  = { src = "SM Cathedral (Whitemane) â€” Hypnotic Blade", spec = "ALL" },
-    [7713]  = { src = "SM Library (Doan) â€” Illusionary Rod", spec = "ALL" },
-    [17710] = { src = "Maraudon (Princess) â€” Charstone Dirk", spec = "ALL" },
-    [10844] = { src = "Sunken Temple (Jammal'an) â€” Spire of Hakkar", spec = "ALL" },
+    [7714]  = { src = "SM Cathedral (Whitemane) - Hypnotic Blade", spec = "ALL" },
+    [7713]  = { src = "SM Library (Doan) - Illusionary Rod", spec = "ALL" },
+    [17710] = { src = "Maraudon (Princess) - Charstone Dirk", spec = "ALL" },
+    [10844] = { src = "Sunken Temple (Jammal'an) - Spire of Hakkar", spec = "ALL" },
     -- Pre-BiS Dungeons
-    [11832] = { src = "BRD (Emperor) â€” Burst of Knowledge", spec = "ARCANE" },
-    [11822] = { src = "BRD (Fineous) â€” Omnicast Boots", spec = "ALL" },
-    [11782] = { src = "BRD (Bael'Gar) â€” Boreal Mantle", spec = "FROST" },
-    [22240] = { src = "BRD (Ambassador) â€” Greaves of Withering Despair", spec = "ALL" },
-    [18526] = { src = "DM North (Tribute) â€” Crown of the Ogre King", spec = "ALL" },
-    [18385] = { src = "DM West (Tendris) â€” Robe of Everlasting Night", spec = "ALL" },
-    [18372] = { src = "DM West (Illyanna) â€” Blade of the New Moon", spec = "ALL" },
-    [18534] = { src = "DM North (Tribute) â€” Rod of the Ogre Magi", spec = "ALL" },
-    [13964] = { src = "Scholomance (Quest) â€” Witchblade", spec = "ALL" },
-    [14633] = { src = "Scholomance (Gandling) â€” Necropile Mantle", spec = "ALL" },
-    [18689] = { src = "Scholomance (Gandling) â€” Phantasmal Cloak", spec = "ALL" },
-    [13938] = { src = "Scholomance (Rattlegore) â€” Headmaster's Charge", spec = "ALL" },
-    [13396] = { src = "Strat Live (Archivist) â€” Skul's Ghastly Touch", spec = "ALL" },
-    [13386] = { src = "Strat UD (Baron) â€” Archivist Cape", spec = "ALL" },
-    [18740] = { src = "Strat UD (Baroness) â€” Thuzadin Sash", spec = "ALL" },
-    [13349] = { src = "Strat UD (Baron) â€” Scepter of the Unholy", spec = "ALL" },
-    [12930] = { src = "UBRS (Jed) â€” Briarwood Reed", spec = "ALL" },
-    [13178] = { src = "UBRS (Drakkisath) â€” Rosewine Circle", spec = "ALL" },
-    [12554] = { src = "LBRS (Omokk) â€” Hands of the Exalted Herald", spec = "ALL" },
-    [22267] = { src = "UBRS (Rend) â€” Spellweaver's Turban", spec = "ALL" },
-    [16686] = { src = "UBRS (Beast) â€” Magister's Crown", spec = "ALL" },
+    [11832] = { src = "BRD (Emperor) - Burst of Knowledge", spec = "ARCANE" },
+    [11822] = { src = "BRD (Fineous) - Omnicast Boots", spec = "ALL" },
+    [11782] = { src = "BRD (Bael'Gar) - Boreal Mantle", spec = "FROST" },
+    [22240] = { src = "BRD (Ambassador) - Greaves of Withering Despair", spec = "ALL" },
+    [18526] = { src = "DM North (Tribute) - Crown of the Ogre King", spec = "ALL" },
+    [18385] = { src = "DM West (Tendris) - Robe of Everlasting Night", spec = "ALL" },
+    [18372] = { src = "DM West (Illyanna) - Blade of the New Moon", spec = "ALL" },
+    [18534] = { src = "DM North (Tribute) - Rod of the Ogre Magi", spec = "ALL" },
+    [13964] = { src = "Scholomance (Quest) - Witchblade", spec = "ALL" },
+    [14633] = { src = "Scholomance (Gandling) - Necropile Mantle", spec = "ALL" },
+    [18689] = { src = "Scholomance (Gandling) - Phantasmal Cloak", spec = "ALL" },
+    [13938] = { src = "Scholomance (Rattlegore) - Headmaster's Charge", spec = "ALL" },
+    [13396] = { src = "Strat Live (Archivist) - Skul's Ghastly Touch", spec = "ALL" },
+    [13386] = { src = "Strat UD (Baron) - Archivist Cape", spec = "ALL" },
+    [18740] = { src = "Strat UD (Baroness) - Thuzadin Sash", spec = "ALL" },
+    [13349] = { src = "Strat UD (Baron) - Scepter of the Unholy", spec = "ALL" },
+    [12930] = { src = "UBRS (Jed) - Briarwood Reed", spec = "ALL" },
+    [13178] = { src = "UBRS (Drakkisath) - Rosewine Circle", spec = "ALL" },
+    [12554] = { src = "LBRS (Omokk) - Hands of the Exalted Herald", spec = "ALL" },
+    [22267] = { src = "UBRS (Rend) - Spellweaver's Turban", spec = "ALL" },
+    [16686] = { src = "UBRS (Beast) - Magister's Crown", spec = "ALL" },
     -- Classic Raids (MC / BWL / ZG / AQ / Naxx)
-    [18820] = { src = "MC (Ragnaros/etc.) â€” Talisman of Ephemeral Power", spec = "ALL" },
-    [17103] = { src = "MC (Golemagg) â€” Azuresong Mageblade", spec = "ALL" },
-    [18809] = { src = "MC (Baron Geddon) â€” Sash of Whispered Secrets", spec = "ALL" },
-    [19379] = { src = "BWL (Nefarian) â€” Neltharion's Tear", spec = "ALL" },
-    [19339] = { src = "BWL (Razorgore) â€” Mind Quickening Gem", spec = "ARCANE" },
-    [19347] = { src = "BWL (Chromaggus) â€” Claw of Chromaggus", spec = "ALL" },
-    [19950] = { src = "ZG (Zandalari) â€” Zandalarian Hero Charm", spec = "ALL" },
-    [19682] = { src = "Tailoring (ZG) â€” Bloodvine Vest", spec = "FIRE" },
-    [21179] = { src = "AQ40 (C'Thun) â€” Band of Dark Dominion", spec = "ALL" },
-    [23049] = { src = "Naxx (Sapphiron) â€” Sapphiron's Left Eye", spec = "ALL" },
-    [22589] = { src = "Naxx (Atiesh) â€” Greatstaff of the Guardian", spec = "ALL" },
+    [18820] = { src = "MC (Ragnaros/etc.) - Talisman of Ephemeral Power", spec = "ALL" },
+    [17103] = { src = "MC (Golemagg) - Azuresong Mageblade", spec = "ALL" },
+    [18809] = { src = "MC (Baron Geddon) - Sash of Whispered Secrets", spec = "ALL" },
+    [19379] = { src = "BWL (Nefarian) - Neltharion's Tear", spec = "ALL" },
+    [19339] = { src = "BWL (Razorgore) - Mind Quickening Gem", spec = "ARCANE" },
+    [19347] = { src = "BWL (Chromaggus) - Claw of Chromaggus", spec = "ALL" },
+    [19950] = { src = "ZG (Zandalari) - Zandalarian Hero Charm", spec = "ALL" },
+    [19682] = { src = "Tailoring (ZG) - Bloodvine Vest", spec = "FIRE" },
+    [21179] = { src = "AQ40 (C'Thun) - Band of Dark Dominion", spec = "ALL" },
+    [23049] = { src = "Naxx (Sapphiron) - Sapphiron's Left Eye", spec = "ALL" },
+    [22589] = { src = "Naxx (Atiesh) - Greatstaff of the Guardian", spec = "ALL" },
 }
 
 function Gear:GetWishlistSource(itemLink)
@@ -588,7 +588,7 @@ local function AnnotateTooltip(tooltip, itemLink)
     -- #475 Saved-Set & Wishlist vendor safety notice in tooltip!
     local wishPre = Gear:GetWishlistSource(itemLink)
     if wishPre then
-        tooltip:AddLine("  |cffffd233[Wishlist Item] â€” Don't vendor or DE!|r")
+        tooltip:AddLine("  |cffffd233[Wishlist Item] - Don't vendor or DE!|r")
     end
     if VRKMageDB and VRKMageDB.specSets then
         local itemKey = NS.GetItemKeyNoEnchant(itemLink)
@@ -598,7 +598,7 @@ local function AnnotateTooltip(tooltip, itemLink)
                     for _, savedKey in pairs(setTbl) do
                         local sk = (type(savedKey) == "number") and (tostring(savedKey) .. ":0") or savedKey
                         if sk == itemKey then
-                            tooltip:AddLine("  |cff55ccff[Saved Set: " .. tostring(sName) .. "] â€” Don't vendor!|r")
+                            tooltip:AddLine("  |cff55ccff[Saved Set: " .. tostring(sName) .. "] - Don't vendor!|r")
                             break
                         end
                     end
@@ -617,14 +617,14 @@ local function AnnotateTooltip(tooltip, itemLink)
     if cmp.verdict ~= "UPGRADE" and not resBadge then
         local q = cmp.cand.info.quality or 1
         if cmp.cand.info.bindType == 2 and q >= 2 then
-            tooltip:AddLine("  |cffffcc33BoE â€” Check Auction House before vendoring!|r")
+            tooltip:AddLine("  |cffffcc33BoE - Check Auction House before vendoring!|r")
         elseif q >= 3 then
-            tooltip:AddLine("  |cffbb88ffBoP Rare/Epic â€” Consider Disenchanting|r")
+            tooltip:AddLine("  |cffbb88ffBoP Rare/Epic - Consider Disenchanting|r")
         end
     end
 
     local wishSrc = Gear:GetWishlistSource(itemLink)
-    if wishSrc then tooltip:AddLine("  |cffffd233â˜… MAGE WISHLIST:|r " .. wishSrc) end
+    if wishSrc then tooltip:AddLine("  |cffffd233* MAGE WISHLIST:|r " .. wishSrc) end
 
     -- #102 Leveling vs Raid Lv60 Enchants (WoW Forever updated)
     local is60 = (NS.Readable(UnitLevel("player")) or 1) >= 60
@@ -714,7 +714,7 @@ function Gear:PrintUpgradeLog()
     NS.Print("|cff33ff99=== VRK Mage Recent Upgrades ===|r")
     for i = 1, math.min(10, #log) do
         local e = log[i]
-        NS.Print(string.format("  %d. %s |cff33ff99+%.1f%%|r (%s â€” %s)", i, e.link or "?", e.pct or 0, e.spec or "ARCANE", e.zone or ""))
+        NS.Print(string.format("  %d. %s |cff33ff99+%.1f%%|r (%s - %s)", i, e.link or "?", e.pct or 0, e.spec or "ARCANE", e.zone or ""))
     end
 end
 
@@ -755,7 +755,7 @@ function Gear:PrintConsumablesAudit()
         { label = "Rune of Teleport",  ids = { 17031 } },
         { label = "Light Feathers",    ids = { 17056 } },
     }
-    NS.Print(string.format("%s=== Pre-Dungeon / Raid Consumables Audit (%s â€” WoW Forever) ===|r", sm.hex, sm.name))
+    NS.Print(string.format("%s=== Pre-Dungeon / Raid Consumables Audit (%s - WoW Forever) ===|r", sm.hex, sm.name))
     for i = 1, #checks do
         local tot = 0
         for j = 1, #checks[i].ids do tot = tot + NS.GetItemCountSafe(checks[i].ids[j]) end
@@ -1084,39 +1084,39 @@ function Gear:UpdateLootRollFrames(playSoundOnNew)
                 local itemID = NS.GetItemIDFromLink(link)
                 local ownedCnt = itemID and NS.GetItemCountSafe(itemID, true) or 0
                 if cmp and cmp.cand.stats.isUnique and ownedCnt > 0 then
-                    ov.banner.text:SetText("|cffff4444DUPLICATE UNIQUE! ALREADY OWNED â€” PASS!|r")
+                    ov.banner.text:SetText("|cffff4444DUPLICATE UNIQUE! ALREADY OWNED - PASS!|r")
                     ov.banner:SetBackdropBorderColor(1.0, 0.25, 0.25, 1.0); ov.banner:SetBackdropColor(0.20, 0.04, 0.04, 0.95)
                     ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                 elseif cmp then
                     local specNameUpper = NS.GetSpecMeta().name:upper()
                     local wishSrc = self:GetWishlistSource(link)
                     if wishSrc then
-                        ov.banner.text:SetText("|cffffd233â˜… MAGE WISHLIST DROP â€” ROLL NEED! â˜…|r")
+                        ov.banner.text:SetText("|cffffd233* MAGE WISHLIST DROP - ROLL NEED! *|r")
                         ov.banner:SetBackdropBorderColor(1.00, 0.82, 0.18, 1.0); ov.banner:SetBackdropColor(0.20, 0.14, 0.02, 0.96)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end
                         if playSoundOnNew and not ov.activeUpgrade then NS.PlaySoundKey("ready") end
                         ov.activeUpgrade = true
                     elseif cmp.verdict == "UPGRADE" then
                         local lvlStr = cmp.reqLevelTooHigh and (" (Lv" .. cmp.cand.info.reqLevel .. ")") or ""
-                        ov.banner.text:SetText(string.format("|cff22ff66â˜… %s UPGRADE +%.0f%% â€” ROLL NEED! â˜…|r%s", specNameUpper, cmp.pct, lvlStr))
+                        ov.banner.text:SetText(string.format("|cff22ff66* %s UPGRADE +%.0f%% - ROLL NEED! *|r%s", specNameUpper, cmp.pct, lvlStr))
                         ov.banner:SetBackdropBorderColor(0.15, 1.00, 0.45, 1.0); ov.banner:SetBackdropColor(0.03, 0.16, 0.08, 0.95)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end
                         if playSoundOnNew and not ov.activeUpgrade then NS.PlaySoundKey("ready") end
                         ov.activeUpgrade = true
                     elseif cmp.verdict == "SPECIAL" then
-                        ov.banner.text:SetText("|cffffcc33â˜… CASTER PROC TRINKET â€” CHECK / NEED!|r")
+                        ov.banner.text:SetText("|cffffcc33* CASTER PROC TRINKET - CHECK / NEED!|r")
                         ov.banner:SetBackdropBorderColor(1.0, 0.82, 0.25, 1.0); ov.banner:SetBackdropColor(0.16, 0.12, 0.03, 0.92)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end; ov.activeUpgrade = true
                     elseif cmp.verdict == "SIDEGRADE" then
-                        ov.banner.text:SetText(string.format("|cffffdd55SIDEGRADE (%+.0f%%) â€” Check Stats|r", cmp.pct))
+                        ov.banner.text:SetText(string.format("|cffffdd55SIDEGRADE (%+.0f%%) - Check Stats|r", cmp.pct))
                         ov.banner:SetBackdropBorderColor(0.95, 0.80, 0.25, 0.85); ov.banner:SetBackdropColor(0.10, 0.09, 0.04, 0.90)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     elseif cmp.verdict == "UNUSABLE" then
-                        ov.banner.text:SetText("|cffbb5555" .. (cmp.reason or "NOT MAGE") .. " â€” PASS / GREED|r")
+                        ov.banner.text:SetText("|cffbb5555" .. (cmp.reason or "NOT MAGE") .. " - PASS / GREED|r")
                         ov.banner:SetBackdropBorderColor(0.55, 0.22, 0.22, 0.80); ov.banner:SetBackdropColor(0.10, 0.04, 0.04, 0.88)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     else
-                        ov.banner.text:SetText(string.format("|cff9999aaDOWNGRADE (%.0f%%) â€” GREED|r", cmp.pct))
+                        ov.banner.text:SetText(string.format("|cff9999aaDOWNGRADE (%.0f%%) - GREED|r", cmp.pct))
                         ov.banner:SetBackdropBorderColor(0.40, 0.40, 0.48, 0.75); ov.banner:SetBackdropColor(0.06, 0.06, 0.09, 0.88)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     end
@@ -1135,7 +1135,7 @@ local popupExpire, popupItem, knownBagLinks, bagsSeeded = 0, nil, {}, false
 
 local function EquipBagItem(bag, slot, itemLink, targetSlot)
     if InCombatLockdown and InCombatLockdown() then
-        NS.Print("Cannot equip during combat â€” try again right after combat!")
+        NS.Print("Cannot equip during combat - try again right after combat!")
         return false
     end
     if C_Container and C_Container.PickupContainerItem and EquipCursorItem then
@@ -1173,7 +1173,7 @@ function Gear:InitPopup()
     local iconTex = iconBtn:CreateTexture(nil, "ARTWORK"); iconTex:SetAllPoints(); iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92); self.popIcon = iconTex
 
     local header = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    header:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, 2); header:SetText("|cff22ff66â˜… UPGRADE!|r"); self.popHeader = header
+    header:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, 2); header:SetText("|cff22ff66* UPGRADE!|r"); self.popHeader = header
 
     local itemText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     itemText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2); itemText:SetWidth(155); itemText:SetJustifyH("LEFT"); itemText:SetWordWrap(false); self.popItemText = itemText
@@ -1213,7 +1213,7 @@ function Gear:ShowUpgradePopup(bag, slot, cmp)
     popupItem = { bag = bag, slot = slot, link = cmp.cand.info.link, pct = cmp.pct, replaceSlot = cmp.replaceSlot }
     local specMeta = NS.GetSpecMeta()
     self.popIcon:SetTexture(cmp.cand.info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    self.popHeader:SetText(string.format("|cff22ff66â˜… %s UPGRADE +%.1f%%!|r", specMeta.name:upper(), cmp.pct))
+    self.popHeader:SetText(string.format("|cff22ff66* %s UPGRADE +%.1f%%!|r", specMeta.name:upper(), cmp.pct))
     self.popItemText:SetText(cmp.cand.info.link)
     local summary = FormatStatSummary(cmp.cand.stats)
     self.popStatText:SetText(summary ~= "" and summary or string.format("+%.1f %s pts", cmp.diff, specMeta.name))
@@ -1228,7 +1228,7 @@ function Gear:ShowTestPopup(silent)
     local specMeta = NS.GetSpecMeta()
     popupItem = { isTest = true, link = nil }
     self.popIcon:SetTexture("Interface\\Icons\\INV_Staff_30")
-    self.popHeader:SetText(string.format("|cff22ff66â˜… %s UPGRADE +18.5%%! (TEST)|r", specMeta.name:upper()))
+    self.popHeader:SetText(string.format("|cff22ff66* %s UPGRADE +18.5%%! (TEST)|r", specMeta.name:upper()))
     self.popItemText:SetText("|cffa335ee[Staff of the Archmage]|r")
     self.popStatText:SetText("+18 Int, +34 SP, +1% Hit")
     self.popEquipBtn:SetText("Equip"); self.popEquipBtn:Enable()
@@ -1369,10 +1369,10 @@ function Gear:UpdateQuestRewards()
         if btn then
             local badge = EnsureQuestBadge(btn)
             if i == bestIdx and results[i] then
-                badge:SetText(string.format("|cff22ff66â˜… BEST +%.0f%%|r", results[i].pct)); badge:Show()
+                badge:SetText(string.format("|cff22ff66* BEST +%.0f%%|r", results[i].pct)); badge:Show()
                 btn.vrkQuestGlow:SetVertexColor(0.20, 1.00, 0.45, 0.95); btn.vrkQuestGlow:Show()
             elseif not bestIdx and i == bestGoldIdx and bestGoldVal > 0 then
-                badge:SetText("|cffffd233â˜… GOLD (" .. Fmt(bestGoldVal) .. ")|r"); badge:Show()
+                badge:SetText("|cffffd233* GOLD (" .. Fmt(bestGoldVal) .. ")|r"); badge:Show()
                 btn.vrkQuestGlow:SetVertexColor(1.00, 0.82, 0.20, 0.90); btn.vrkQuestGlow:Show()
             else
                 badge:Hide(); btn.vrkQuestGlow:Hide()
@@ -2095,9 +2095,9 @@ function Gear:PrintAHUpgrades()
     for i = 1, math.min(12, #list) do
         local e = list[i]
         if e.kind == "GEAR" then
-            NS.Print(string.format("  %d. %s |cff22ff66+%.1f%%|r [%s] â€” |cffffd233%s|r", i, e.link or e.name or "?", e.pct or 0, e.tag or "Gear", self:FormatPrice(e.price or 0)))
+            NS.Print(string.format("  %d. %s |cff22ff66+%.1f%%|r [%s] - |cffffd233%s|r", i, e.link or e.name or "?", e.pct or 0, e.tag or "Gear", self:FormatPrice(e.price or 0)))
         else
-            NS.Print(string.format("  %d. %s |cff88bbff[%s]|r â€” |cffffd233%s|r", i, e.link or e.name or "?", e.tag or "Item", self:FormatPrice(e.price or 0)))
+            NS.Print(string.format("  %d. %s |cff88bbff[%s]|r - |cffffd233%s|r", i, e.link or e.name or "?", e.tag or "Item", self:FormatPrice(e.price or 0)))
         end
     end
 end
@@ -2145,10 +2145,23 @@ end
 
 function Gear:UpdateAHFilterHighlight()
     if not self.ahSlotButtons then return end
+    local ar, ag, ab = 0.25, 1.0, 0.50
     for i = 1, #self.ahSlotButtons do
         local b = self.ahSlotButtons[i]
         local active = (ahFilterMode == ("SLOT:" .. b.slotID))
-        if b.selBorder then b.selBorder:SetShown(active) end
+        if b.SetBackdropColor and b.SetBackdropBorderColor then
+            if active then
+                b:SetBackdropColor(0.09, 0.24, 0.17, 0.99)
+                b:SetBackdropBorderColor(ar, ag, ab, 1.0)
+                if b.label then b.label:SetTextColor(1, 1, 1) end
+            else
+                b:SetBackdropColor((i % 2 == 0) and 0.085 or 0.068, (i % 2 == 0) and 0.085 or 0.068, (i % 2 == 0) and 0.145 or 0.122, 0.98)
+                b:SetBackdropBorderColor(0.22, 0.20, 0.36, 0.72)
+                if b.label then b.label:SetTextColor(0.84, 0.87, 0.95) end
+            end
+        elseif b.selBorder then
+            b.selBorder:SetShown(active)
+        end
     end
     if self.ahCatButtons then
         for mode, btn in pairs(self.ahCatButtons) do
@@ -2202,9 +2215,11 @@ function Gear:UpdateAHPanel()
         end
     end
 
+    local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
+    local maxRows = compact and 10 or #self.ahRows
     for i = 1, #self.ahRows do
         local row = self.ahRows[i]
-        local e = ahResults[i]
+        local e = (i <= maxRows) and ahResults[i] or nil
         if e then
             row.entry = e
             row.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -2215,9 +2230,9 @@ function Gear:UpdateAHPanel()
                 elseif e.vendorFlip then
                     row.badge:SetText("|cff33ff99FREE$|r")
                 elseif e.isWish then
-                    row.badge:SetText("|cffffd233â˜…BiS|r")
+                    row.badge:SetText("|cffffd233*BiS|r")
                 elseif e.isSteal then
-                    row.badge:SetText(string.format("|cffff66ffâ˜…+%.0f%%|r", e.pct or 0))
+                    row.badge:SetText(string.format("|cffff66ff*+%.0f%%|r", e.pct or 0))
                 elseif VRKMageDB and VRKMageDB.ahSortMode == "VALUE" then
                     row.badge:SetText(string.format("|cff33ff99%.1f/s|r", (e.valPer10s or 0) / 10))
                 else
@@ -2231,9 +2246,9 @@ function Gear:UpdateAHPanel()
             else
                 row.price:SetText(self:FormatPrice(e.price or 0))
             end
-            if e.isSteal then row:SetBackdropColor(0.22, 0.10, 0.28, 0.90)
-            elseif e.dupUnique then row:SetBackdropColor(0.25, 0.08, 0.08, 0.85)
-            else row:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50) end
+            if e.isSteal then row:SetBackdropColor(0.22, 0.10, 0.28, 0.98)
+            elseif e.dupUnique then row:SetBackdropColor(0.25, 0.08, 0.08, 0.98)
+            else row:SetBackdropColor((i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.165 or 0.132, 0.98) end
             row:Show()
         else
             row.entry = nil
@@ -2248,7 +2263,7 @@ function Gear:ShowAHShareWindow()
         sf:SetSize(380, 170); sf:SetPoint("CENTER"); sf:SetFrameStrata("DIALOG")
         sf:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
         sf:SetBackdropColor(0.05, 0.05, 0.12, 0.96); sf:SetBackdropBorderColor(0.55, 0.45, 0.95, 1)
-        local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades â€” Copy / Share (Ctrl+C)")
+        local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades - Copy / Share (Ctrl+C)")
         local cb = CreateFrame("Button", nil, sf, "UIPanelCloseButton"); cb:SetSize(22, 22); cb:SetPoint("TOPRIGHT", -2, -2)
         local eb = CreateFrame("EditBox", nil, sf)
         eb:SetMultiLine(true); eb:SetAutoFocus(true); eb:SetFontObject("ChatFontNormal")
@@ -2259,7 +2274,7 @@ function Gear:ShowAHShareWindow()
     local lines = {}
     for i = 1, math.min(10, #ahResults) do
         local e = ahResults[i]
-        lines[#lines + 1] = string.format("%d. %s %s â€” %s", i, e.name or "?", e.kind == "GEAR" and string.format("(+%.0f%%)", e.pct or 0) or ("[" .. (e.tag or "") .. "]"), self:FormatPricePlain(e.price or 0))
+        lines[#lines + 1] = string.format("%d. %s %s - %s", i, e.name or "?", e.kind == "GEAR" and string.format("(+%.0f%%)", e.pct or 0) or ("[" .. (e.tag or "") .. "]"), self:FormatPricePlain(e.price or 0))
     end
     self.ahShareFrame.box:SetText(#lines > 0 and table.concat(lines, "\n") or "No AH upgrades scanned yet.")
     self.ahShareFrame:Show(); self.ahShareFrame.box:HighlightText()
@@ -2268,29 +2283,60 @@ end
 function Gear:ApplyAHCompactMode()
     if not self.ahPanel then return end
     local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
+
     if self.ahSlotButtons then
         for i = 1, #self.ahSlotButtons do self.ahSlotButtons[i]:SetShown(not compact) end
     end
     if self.ahSlotLbl then self.ahSlotLbl:SetShown(not compact) end
+    if self.ahVDivider then self.ahVDivider:SetShown(not compact) end
     if self.ahPresetRow then self.ahPresetRow:SetShown(not compact) end
-    local topY = compact and -94 or -200
-    if self.ahStatus then self.ahStatus:ClearAllPoints(); self.ahStatus:SetPoint("TOPLEFT", 10, topY + 32) end
-    if self.ahCashLbl then self.ahCashLbl:ClearAllPoints(); self.ahCashLbl:SetPoint("TOPRIGHT", -10, topY + 32) end
-    if self.ahColHdr then self.ahColHdr:ClearAllPoints(); self.ahColHdr:SetPoint("TOPLEFT", 10, topY + 17) end
+
+    local catY = compact and -82 or -106
+    if self.ahCatButtons then
+        for _, btn in pairs(self.ahCatButtons) do
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", btn.baseX or 10, catY)
+        end
+    end
+
+    local hDivY = compact and -106 or -131
+    if self.ahHDivider then
+        self.ahHDivider:ClearAllPoints()
+        self.ahHDivider:SetPoint("TOPLEFT", 10, hDivY)
+        self.ahHDivider:SetPoint("TOPRIGHT", -10, hDivY)
+    end
+
+    local rightX = compact and 10 or 142
+    local statusY = compact and -112 or -136
+    local colHdrY = compact and -128 or -152
+    local rowStartY = compact and -149 or -173
+
+    if self.ahStatus then
+        self.ahStatus:ClearAllPoints()
+        self.ahStatus:SetPoint("TOPLEFT", rightX, statusY)
+        self.ahStatus:SetWidth(256)
+    end
+    if self.ahCashLbl then
+        self.ahCashLbl:ClearAllPoints()
+        self.ahCashLbl:SetPoint("TOPRIGHT", -10, statusY)
+    end
+    if self.ahColHdr then
+        self.ahColHdr:ClearAllPoints()
+        self.ahColHdr:SetPoint("TOPLEFT", rightX, colHdrY)
+    end
     if self.ahRows then
         for i = 1, #self.ahRows do
             self.ahRows[i]:ClearAllPoints()
-            self.ahRows[i]:SetPoint("TOPLEFT", 10, topY - (i - 1) * 24)
+            self.ahRows[i]:SetPoint("TOPLEFT", rightX, rowStartY - (i - 1) * 26)
         end
     end
-    if self.ahCatButtons then
-        for _, btn in pairs(self.ahCatButtons) do
-            local _, _, _, xOfs = btn:GetPoint(1)
-            btn:ClearAllPoints(); btn:SetPoint("TOPLEFT", xOfs or 10, compact and -56 or -144)
-        end
+    if self.ahSpecTip then
+        self.ahSpecTip:SetWidth(compact and 360 or 492)
     end
-    self.ahPanel:SetSize(356, compact and 384 or 498)
+
+    self.ahPanel:SetSize(compact and 380 or 512, compact and 456 or 568)
     if self.ahCompactBtn then self.ahCompactBtn:SetText(compact and "Full" or "Compact") end
+    self:UpdateAHPanel()
 end
 
 function Gear:PrintMissingEnchantsAndScan()
@@ -2306,7 +2352,7 @@ function Gear:PrintMissingEnchantsAndScan()
         end
     end
     if #missing > 0 then
-        NS.Print("|cffffcc33[Enchant Gaps]|r Unenchanted: " .. table.concat(missing, ", ") .. " â€” scanning AH enchants!")
+        NS.Print("|cffffcc33[Enchant Gaps]|r Unenchanted: " .. table.concat(missing, ", ") .. " - scanning AH enchants!")
         self:TriggerAHBrowse("ENCHANTS")
     else
         NS.Print("|cff33ff99[Enchant Gaps]|r All equipped green/blue/epic slots are enchanted!")
@@ -2323,7 +2369,7 @@ function Gear:CheckLoginReagentStock()
     if rPort < 5 then low[#low + 1] = "Rune of Portals (" .. rPort .. ")" end
     if powder < 5 then low[#low + 1] = "Arcane Powder (" .. powder .. ")" end
     if #low > 0 then
-        NS.Print("|cffffaa33[Low Stock Warning]|r " .. table.concat(low, ", ") .. " â€” restock before dungeon/raid!")
+        NS.Print("|cffffaa33[Low Stock Warning]|r " .. table.concat(low, ", ") .. " - restock before dungeon/raid!")
     end
 end
 
@@ -2349,51 +2395,37 @@ function Gear:InitAHPanel()
 
     local anchor = AuctionHouseFrame or AuctionFrame or UIParent
     local p = CreateFrame("Frame", "VRKMageAHUpgradePanel", UIParent, "BackdropTemplate")
-    p:SetSize(356, 486)
+    p:SetSize(512, 568)
     p:SetFrameStrata("HIGH")
     p:SetClampedToScreen(true)
     p:SetMovable(true); p:EnableMouse(true); p:RegisterForDrag("LeftButton")
     p:SetScript("OnDragStart", p.StartMoving); p:SetScript("OnDragStop", p.StopMovingOrSizing)
     p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-    p:SetBackdropColor(0.045, 0.045, 0.085, 0.98); p:SetBackdropBorderColor(0.60, 0.42, 0.98, 0.92)
+    p:SetBackdropColor(0.035, 0.035, 0.068, 1.0); p:SetBackdropBorderColor(0.60, 0.42, 0.98, 0.95)
     if anchor ~= UIParent then p:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
     else p:SetPoint("CENTER", UIParent, "CENTER", 220, 0) end
 
     local UI = NS.UITheme
     local ahTop = p:CreateTexture(nil, "OVERLAY")
     ahTop:SetHeight(2); ahTop:SetPoint("TOPLEFT", 1, -1); ahTop:SetPoint("TOPRIGHT", -1, -1)
-    local ar, ag, ab = UI.GetAccent(); ahTop:SetColorTexture(ar, ag, ab, 0.98)
+    local ar, ag, ab = UI.GetAccent(); ahTop:SetColorTexture(ar, ag, ab, 1.0)
+
+    -- Row 0: Solid Header Bar (title completely unobstructed!)
+    local hdrBg = p:CreateTexture(nil, "BACKGROUND")
+    hdrBg:SetPoint("TOPLEFT", 1, -3); hdrBg:SetPoint("TOPRIGHT", -1, -3); hdrBg:SetHeight(26)
+    hdrBg:SetColorTexture(0.065, 0.060, 0.125, 1.0)
+    local hdrLine = p:CreateTexture(nil, "ARTWORK")
+    hdrLine:SetPoint("TOPLEFT", 1, -29); hdrLine:SetPoint("TOPRIGHT", -1, -29); hdrLine:SetHeight(1)
+    hdrLine:SetColorTexture(0.28, 0.25, 0.48, 0.78)
 
     local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 10, -10)
+    title:SetPoint("TOPLEFT", 10, -9)
+    title:SetPoint("RIGHT", p, "TOPRIGHT", -32, -9)
+    title:SetJustifyH("LEFT"); title:SetWordWrap(false)
     self.ahTitle = title
 
-    local compactBtn = UI.CreateFlatButton(p, 56, 18, "Compact", function()
-        if VRKMageDB then VRKMageDB.ahCompactMode = not VRKMageDB.ahCompactMode end
-        Gear:ApplyAHCompactMode()
-    end, false)
-    compactBtn:SetPoint("TOPRIGHT", -28, -7)
-    self.ahCompactBtn = compactBtn
-
-    local codexBtn = UI.CreateFlatButton(p, 48, 18, "Codex", function()
-        if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end
-    end, false)
-    codexBtn:SetPoint("RIGHT", compactBtn, "LEFT", -3, 0)
-    self.ahCodexBtn = codexBtn
-
-    local rmBtn = UI.CreateFlatButton(p, 58, 18, "Planner", function()
-        if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end
-    end, true)
-    rmBtn:SetPoint("RIGHT", codexBtn, "LEFT", -3, 0)
-    self.ahRoadmapBtn = rmBtn
-
-    local proBtn = UI.CreateFlatButton(p, 32, 18, "Pro", function()
-        if NS.AHSuitePro then NS.AHSuitePro:Toggle() end
-    end, false)
-    proBtn:SetPoint("RIGHT", rmBtn, "LEFT", -3, 0)
-
     local closeBtn = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-    closeBtn:SetSize(22, 22); closeBtn:SetPoint("TOPRIGHT", -3, -3)
+    closeBtn:SetSize(22, 22); closeBtn:SetPoint("TOPRIGHT", -3, -4)
     closeBtn:SetScript("OnClick", function() p:Hide() end)
 
     -- Toggle tab button docked on AuctionHouseFrame
@@ -2409,13 +2441,43 @@ function Gear:InitAHPanel()
     else tabBtn:SetPoint("TOP", p, "TOP", 0, 24) end
     self.ahToggleBtn = tabBtn
 
-    -- Row 1: Max Budget EditBox + Set + Cur Lv + Scan + Share
+    -- Row 1: Quick Tools Bar (clean row below header, zero overlap)
+    local proBtn = UI.CreateFlatButton(p, 44, 20, "Pro", function()
+        if NS.AHSuitePro then NS.AHSuitePro:Toggle() end
+    end, false)
+    proBtn:SetPoint("TOPLEFT", 10, -34)
+
+    local rmBtn = UI.CreateFlatButton(p, 62, 20, "Planner", function()
+        if NS.CharGearPlanner then NS.CharGearPlanner:Toggle() end
+    end, true)
+    rmBtn:SetPoint("LEFT", proBtn, "RIGHT", 4, 0)
+    self.ahRoadmapBtn = rmBtn
+
+    local codexBtn = UI.CreateFlatButton(p, 54, 20, "Codex", function()
+        if NS.ForeverExpansion then NS.ForeverExpansion:ToggleCodex() end
+    end, false)
+    codexBtn:SetPoint("LEFT", rmBtn, "RIGHT", 4, 0)
+    self.ahCodexBtn = codexBtn
+
+    local marketBtn = UI.CreateFlatButton(p, 58, 20, "Market", function()
+        if NS.AHMarketTools then NS.AHMarketTools:Toggle() end
+    end, false)
+    marketBtn:SetPoint("LEFT", codexBtn, "RIGHT", 4, 0)
+
+    local compactBtn = UI.CreateFlatButton(p, 64, 20, "Compact", function()
+        if VRKMageDB then VRKMageDB.ahCompactMode = not VRKMageDB.ahCompactMode end
+        Gear:ApplyAHCompactMode()
+    end, false)
+    compactBtn:SetPoint("LEFT", marketBtn, "RIGHT", 4, 0)
+    self.ahCompactBtn = compactBtn
+
+    -- Row 2: Max Budget EditBox + Set + Cur Lv + Scan + Share
     local maxLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    maxLbl:SetPoint("TOPLEFT", 10, -32); maxLbl:SetText("Max:")
+    maxLbl:SetPoint("TOPLEFT", 10, -61); maxLbl:SetText("Max:")
     local eb = CreateFrame("EditBox", nil, p, "BackdropTemplate")
-    eb:SetSize(58, 20); eb:SetPoint("LEFT", maxLbl, "RIGHT", 6, 0); eb:SetAutoFocus(false)
+    eb:SetSize(64, 20); eb:SetPoint("LEFT", maxLbl, "RIGHT", 6, 0); eb:SetAutoFocus(false)
     eb:SetFontObject(GameFontHighlightSmall); eb:SetTextInsets(5, 5, 2, 2)
-    UI.SetFlatBorder(eb, 0.04, 0.04, 0.08, 0.95, 0.35, 0.30, 0.58, 0.85)
+    UI.SetFlatBorder(eb, 0.03, 0.03, 0.06, 1.0, 0.35, 0.30, 0.58, 0.90)
     eb:SetText(self:FormatPricePlain(self:GetAHMaxPriceCopper()))
     eb:SetScript("OnEnterPressed", function(selfBox)
         selfBox:ClearFocus(); Gear:SetAHMaxPriceFromText(selfBox:GetText())
@@ -2423,42 +2485,42 @@ function Gear:InitAHPanel()
     eb:SetScript("OnEscapePressed", function(selfBox) selfBox:ClearFocus(); selfBox:SetText(Gear:FormatPricePlain(Gear:GetAHMaxPriceCopper())) end)
     self.ahBudgetBox = eb
 
-    local setBtn = UI.CreateFlatButton(p, 36, 20, "Set", function() eb:ClearFocus(); Gear:SetAHMaxPriceFromText(eb:GetText()) end, false)
+    local setBtn = UI.CreateFlatButton(p, 38, 20, "Set", function() eb:ClearFocus(); Gear:SetAHMaxPriceFromText(eb:GetText()) end, false)
     setBtn:SetPoint("LEFT", eb, "RIGHT", 4, 0)
 
-    local lvBtn = UI.CreateFlatButton(p, 52, 20, "Cur Lv", function()
+    local lvBtn = UI.CreateFlatButton(p, 56, 20, "Cur Lv", function()
         if VRKMageDB then VRKMageDB.gearAHOnlyUsableLevel = (VRKMageDB.gearAHOnlyUsableLevel == false) end
         Gear:RefreshAHUI(); Gear:ScanAuctionHouse(false)
     end, false)
     lvBtn:SetPoint("LEFT", setBtn, "RIGHT", 4, 0)
     self.ahLvBtn = lvBtn
 
-    local scanBtn = UI.CreateFlatButton(p, 46, 20, "Scan", function() Gear:TriggerAHBrowse(ahFilterMode) end, true)
+    local scanBtn = UI.CreateFlatButton(p, 50, 20, "Scan", function() Gear:TriggerAHBrowse(ahFilterMode) end, true)
     scanBtn:SetPoint("LEFT", lvBtn, "RIGHT", 4, 0)
 
-    local shareBtn = UI.CreateFlatButton(p, 48, 20, "Share", function() Gear:ShowAHShareWindow() end, false)
+    local shareBtn = UI.CreateFlatButton(p, 50, 20, "Share", function() Gear:ShowAHShareWindow() end, false)
     shareBtn:SetPoint("LEFT", scanBtn, "RIGHT", 4, 0)
 
-    -- Row 2: Presets (Solo/Dung/Raid) + Sort Toggle + Min Quality Filter
+    -- Row 3: Presets (Solo/Dung/Raid) + Deep + Sort Toggle + Min Quality Filter
     local presetRow = CreateFrame("Frame", nil, p)
-    presetRow:SetSize(336, 22); presetRow:SetPoint("TOPLEFT", 10, -54)
+    presetRow:SetSize(360, 20); presetRow:SetPoint("TOPLEFT", 10, -82)
     self.ahPresetRow = presetRow
     local presets = { { "30s", 3000 }, { "1g", 10000 }, { "5g", 50000 }, { "25g", 250000 } }
     local px = 0
     for i = 1, #presets do
         local pr = presets[i]
-        local pb = UI.CreateFlatButton(presetRow, 36, 19, pr[1], function() Gear:SetAHMaxPriceCopper(pr[2], false) end, false)
+        local pb = UI.CreateFlatButton(presetRow, 38, 20, pr[1], function() Gear:SetAHMaxPriceCopper(pr[2], false) end, false)
         pb:SetPoint("TOPLEFT", px, 0)
-        px = px + 39
+        px = px + 42
     end
-    local deepBtn = UI.CreateFlatButton(presetRow, 42, 19, "Deep", function()
+    local deepBtn = UI.CreateFlatButton(presetRow, 46, 20, "Deep", function()
         ahMaxAutoPages = (ahMaxAutoPages == 6) and 20 or 6
         NS.Print("|cff69ccf0[AH Scan]|r Auto-page depth: |cffffd233" .. ahMaxAutoPages .. " pages|r")
         Gear:TriggerAHBrowse(ahFilterMode)
     end, true)
     deepBtn:SetPoint("TOPLEFT", px, 0)
-    px = px + 45
-    local sortBtn = UI.CreateFlatButton(presetRow, 72, 19, "Sort: +%", nil, false)
+    px = px + 50
+    local sortBtn = UI.CreateFlatButton(presetRow, 74, 20, "Sort: +%", nil, false)
     sortBtn:SetPoint("TOPLEFT", px, 0)
     local function RefreshSortLbl() sortBtn:SetText((VRKMageDB and VRKMageDB.ahSortMode == "VALUE") and "Sort: %/s" or "Sort: +%") end
     RefreshSortLbl()
@@ -2466,9 +2528,9 @@ function Gear:InitAHPanel()
         if VRKMageDB then VRKMageDB.ahSortMode = (VRKMageDB.ahSortMode == "VALUE") and "PCT" or "VALUE" end
         RefreshSortLbl(); Gear:ScanAuctionHouse(false)
     end)
-    px = px + 75
+    px = px + 78
     local qNames = { [0] = "Q:All", [2] = "Q:Grn+", [3] = "Q:Blu+", [4] = "Q:Epic" }
-    local qBtn = UI.CreateFlatButton(presetRow, 64, 19, "Q:All", nil, false)
+    local qBtn = UI.CreateFlatButton(presetRow, 64, 20, "Q:All", nil, false)
     qBtn:SetPoint("TOPLEFT", px, 0)
     local function RefreshQLbl() qBtn:SetText(qNames[(VRKMageDB and VRKMageDB.ahMinQuality) or 0] or "Q:All") end
     RefreshQLbl()
@@ -2480,59 +2542,27 @@ function Gear:InitAHPanel()
         RefreshQLbl(); Gear:ScanAuctionHouse(false)
     end)
 
-    -- Row 3: PaperDoll Slot Grid
-    local slotLbl = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    slotLbl:SetPoint("TOPLEFT", 10, -78); slotLbl:SetText("Click a slot to scan AH for upgrades:")
-    self.ahSlotLbl = slotLbl
-    self.ahSlotButtons = {}
-    local cols = 10
-    for i = 1, #AH_SLOT_DEFS do
-        local def = AH_SLOT_DEFS[i]
-        local col = (i - 1) % cols
-        local row = math.floor((i - 1) / cols)
-        local b = CreateFrame("Button", nil, p)
-        b:SetSize(30, 30)
-        b:SetPoint("TOPLEFT", 10 + col * 33, -92 - row * 32)
-        b.slotID = def.slot
-        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.12, 0.12, 0.22, 0.92)
-        local icon = b:CreateTexture(nil, "ARTWORK"); icon:SetPoint("TOPLEFT", 1, -1); icon:SetPoint("BOTTOMRIGHT", -1, 1); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        b.icon = icon
-        local sel = b:CreateTexture(nil, "OVERLAY"); sel:SetAllPoints(); sel:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); sel:SetBlendMode("ADD"); sel:SetVertexColor(0.25, 1.0, 0.5, 1.0); sel:Hide()
-        b.selBorder = sel
-        b:SetScript("OnClick", function() Gear:TriggerAHBrowse("SLOT:" .. def.slot) end)
-        b:SetScript("OnEnter", function(selfB)
-            GameTooltip:SetOwner(selfB, "ANCHOR_RIGHT")
-            local eqLink = GetEquippedLinkSafe(def.slot)
-            if eqLink then pcall(GameTooltip.SetHyperlink, GameTooltip, eqLink)
-            else GameTooltip:SetText(def.label .. " (Empty)") end
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("|cff22ff66Click to scan AH for " .. def.label .. " upgrades|r")
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        self.ahSlotButtons[i] = b
-    end
-
     -- Row 4: Quick Category Buttons
     self.ahCatButtons = {}
     local cats = {
-        { mode = "ALL",      text = "All",      w = 38 },
-        { mode = "WEAKEST",  text = "Weak",     w = 46 },
-        { mode = "ENCHGAPS", text = "EnchGap",  w = 60 },
-        { mode = "POTS",     text = "Pots",     w = 46 },
-        { mode = "ENCHANTS", text = "Enchants", w = 64 },
-        { mode = "PORTS",    text = "Ports",    w = 46 },
+        { mode = "ALL",      text = "All",      w = 44 },
+        { mode = "WEAKEST",  text = "Weak",     w = 52 },
+        { mode = "ENCHGAPS", text = "EnchGap",  w = 66 },
+        { mode = "POTS",     text = "Pots",     w = 52 },
+        { mode = "ENCHANTS", text = "Enchants", w = 70 },
+        { mode = "PORTS",    text = "Ports",    w = 56 },
     }
     local cx = 10
     for i = 1, #cats do
         local c = cats[i]
         local cb = UI.CreateFlatButton(p, c.w, 20, c.text, nil, false)
-        cb:SetPoint("TOPLEFT", cx, -144)
+        cb.baseX = cx
+        cb:SetPoint("TOPLEFT", cx, -106)
         if c.mode == "WEAKEST" then
             cb:SetScript("OnClick", function()
                 local slotDef, score = Gear:GetWeakestSlot()
                 if slotDef then
-                    NS.Print(string.format("|cff69ccf0[AH Advisor]|r Weakest slot: |cffffd233%s|r (score %.1f) â€” scanning AH!", slotDef.label, score or 0))
+                    NS.Print(string.format("|cff69ccf0[AH Advisor]|r Weakest slot: |cffffd233%s|r (score %.1f) - scanning AH!", slotDef.label, score or 0))
                     Gear:TriggerAHBrowse("SLOT:" .. slotDef.slot)
                 else Gear:TriggerAHBrowse("ALL") end
             end)
@@ -2545,45 +2575,98 @@ function Gear:InitAHPanel()
         cx = cx + c.w + 4
     end
 
-    -- Status line + live player gold
+    -- Horizontal divider separating toolbar from main list area
+    local hDiv = p:CreateTexture(nil, "ARTWORK")
+    hDiv:SetHeight(1); hDiv:SetPoint("TOPLEFT", 10, -131); hDiv:SetPoint("TOPRIGHT", -10, -131)
+    hDiv:SetColorTexture(0.28, 0.25, 0.48, 0.72)
+    self.ahHDivider = hDiv
+
+    -- LEFT COLUMN: Vertical Slot LIST (clean icon + label rows!)
+    local slotLbl = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    slotLbl:SetPoint("TOPLEFT", 12, -136); slotLbl:SetText("SLOTS (CLICK)")
+    self.ahSlotLbl = slotLbl
+    self.ahSlotButtons = {}
+    for i = 1, #AH_SLOT_DEFS do
+        local def = AH_SLOT_DEFS[i]
+        local b = CreateFrame("Button", nil, p, "BackdropTemplate")
+        b:SetSize(118, 20)
+        b:SetPoint("TOPLEFT", 10, -152 - (i - 1) * 21)
+        b.slotID = def.slot
+        b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        b:SetBackdropColor((i % 2 == 0) and 0.085 or 0.068, (i % 2 == 0) and 0.085 or 0.068, (i % 2 == 0) and 0.145 or 0.122, 0.98)
+        b:SetBackdropBorderColor(0.22, 0.20, 0.36, 0.72)
+        local icon = b:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(16, 16); icon:SetPoint("LEFT", 3, 0); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.icon = icon
+        local lbl = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        lbl:SetPoint("LEFT", icon, "RIGHT", 5, 0); lbl:SetPoint("RIGHT", -4, 0)
+        lbl:SetJustifyH("LEFT"); lbl:SetWordWrap(false); lbl:SetText(def.label)
+        b.label = lbl
+        b:SetScript("OnClick", function() Gear:TriggerAHBrowse("SLOT:" .. def.slot) end)
+        b:SetScript("OnEnter", function(selfB)
+            selfB:SetBackdropColor(0.18, 0.16, 0.30, 1.0)
+            selfB:SetBackdropBorderColor(0.65, 0.48, 1.0, 0.98)
+            GameTooltip:SetOwner(selfB, "ANCHOR_RIGHT")
+            local eqLink = GetEquippedLinkSafe(def.slot)
+            if eqLink then pcall(GameTooltip.SetHyperlink, GameTooltip, eqLink)
+            else GameTooltip:SetText(def.label .. " (Empty)") end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("|cff22ff66Click to scan AH for " .. def.label .. " upgrades|r")
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function()
+            Gear:UpdateAHFilterHighlight()
+            GameTooltip:Hide()
+        end)
+        self.ahSlotButtons[i] = b
+    end
+
+    -- Vertical divider between Slot List and Results Table
+    local vDiv = p:CreateTexture(nil, "ARTWORK")
+    vDiv:SetWidth(1)
+    vDiv:SetPoint("TOPLEFT", 134, -131); vDiv:SetPoint("BOTTOMLEFT", 134, 46)
+    vDiv:SetColorTexture(0.28, 0.25, 0.48, 0.72)
+    self.ahVDivider = vDiv
+
+    -- RIGHT COLUMN: Status line + live player gold
     local status = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    status:SetPoint("TOPLEFT", 10, -168); status:SetWidth(235); status:SetJustifyH("LEFT")
+    status:SetPoint("TOPLEFT", 142, -136); status:SetWidth(256); status:SetJustifyH("LEFT"); status:SetWordWrap(false)
     self.ahStatus = status
     local cashLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    cashLbl:SetPoint("TOPRIGHT", -10, -168); cashLbl:SetJustifyH("RIGHT")
+    cashLbl:SetPoint("TOPRIGHT", -10, -136); cashLbl:SetJustifyH("RIGHT")
     self.ahCashLbl = cashLbl
 
     -- Column header bar for the recommendation table
     local colHdr = CreateFrame("Frame", nil, p, "BackdropTemplate")
-    colHdr:SetSize(336, 15); colHdr:SetPoint("TOPLEFT", 10, -182)
+    colHdr:SetSize(360, 18); colHdr:SetPoint("TOPLEFT", 142, -152)
     colHdr:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    colHdr:SetBackdropColor(0.14, 0.12, 0.26, 0.90)
+    colHdr:SetBackdropColor(0.12, 0.10, 0.22, 1.0)
     local hItem = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hItem:SetPoint("LEFT", 24, 0); hItem:SetText("Item")
+    hItem:SetPoint("LEFT", 26, 0); hItem:SetText("Item")
     local hGain = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hGain:SetPoint("RIGHT", -72, 0); hGain:SetText("Gain/Tag")
+    hGain:SetPoint("RIGHT", -76, 0); hGain:SetText("Gain/Tag")
     local hPrice = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hPrice:SetPoint("RIGHT", -6, 0); hPrice:SetText("Price")
     self.ahColHdr = colHdr
 
-    -- Row 5: 10 Recommendation Rows (upgraded width + Right-Click Ignore + Rich Tooltip!)
+    -- 13 Recommendation Rows (solid opaque, right column aligned with slot list!)
     self.ahRows = {}
-    for i = 1, 10 do
+    for i = 1, 13 do
         local r = CreateFrame("Button", nil, p, "BackdropTemplate")
-        r:SetSize(336, 22)
-        r:SetPoint("TOPLEFT", 10, -188 - (i - 1) * 24)
+        r:SetSize(360, 24)
+        r:SetPoint("TOPLEFT", 142, -173 - (i - 1) * 26)
         r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        r:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50)
-        local icon = r:CreateTexture(nil, "ARTWORK"); icon:SetSize(19, 19); icon:SetPoint("LEFT", 2, 0); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = icon
+        r:SetBackdropColor((i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.165 or 0.132, 0.98)
+        local icon = r:CreateTexture(nil, "ARTWORK"); icon:SetSize(20, 20); icon:SetPoint("LEFT", 3, 0); icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); r.icon = icon
         local nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        nm:SetPoint("LEFT", icon, "RIGHT", 4, 0); nm:SetWidth(182); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
+        nm:SetPoint("LEFT", icon, "RIGHT", 5, 0); nm:SetWidth(200); nm:SetJustifyH("LEFT"); nm:SetWordWrap(false); r.name = nm
         local bgTxt = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        bgTxt:SetPoint("LEFT", nm, "RIGHT", 2, 0); bgTxt:SetWidth(54); bgTxt:SetJustifyH("RIGHT"); r.badge = bgTxt
+        bgTxt:SetPoint("LEFT", nm, "RIGHT", 2, 0); bgTxt:SetWidth(58); bgTxt:SetJustifyH("RIGHT"); r.badge = bgTxt
         local pr = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        pr:SetPoint("RIGHT", -4, 0); pr:SetWidth(68); pr:SetJustifyH("RIGHT"); r.price = pr
+        pr:SetPoint("RIGHT", -6, 0); pr:SetWidth(68); pr:SetJustifyH("RIGHT"); r.price = pr
         r:SetScript("OnEnter", function(selfR)
-            selfR:SetBackdropColor(0.22, 0.25, 0.42, 0.96)
+            selfR:SetBackdropColor(0.20, 0.22, 0.38, 1.0)
             local e = selfR.entry
             if e and e.link then
                 GameTooltip:SetOwner(selfR, "ANCHOR_RIGHT")
@@ -2603,16 +2686,16 @@ function Gear:InitAHPanel()
                     GameTooltip:AddLine("|cffffaa33Note: You already have a stronger item in your bags!|r")
                 end
                 if e.isWish then
-                    GameTooltip:AddLine("|cffffd233â˜… WISHLIST ITEM!|r")
+                    GameTooltip:AddLine("|cffffd233* WISHLIST ITEM!|r")
                 end
                 if e.enchWarn then
-                    GameTooltip:AddLine("|cffffaa33Note:|r Small upgrade (<5%) â€” consider re-enchant cost!")
+                    GameTooltip:AddLine("|cffffaa33Note:|r Small upgrade (<5%) - consider re-enchant cost!")
                 end
                 if e.dupUnique then
                     GameTooltip:AddLine("|cffff4444WARNING: Duplicate Unique item already owned!|r")
                 end
                 if e.isSteal then
-                    GameTooltip:AddLine("|cffff66ffâ˜… STEAL! >=10% upgrade under 25s!|r")
+                    GameTooltip:AddLine("|cffff66ff* STEAL! >=10% upgrade under 25s!|r")
                 end
                 if NS.AHSuitePro and e.itemID then
                     local ins = NS.AHSuitePro:GetTooltipInsights(e.itemID, e.price)
@@ -2624,9 +2707,9 @@ function Gear:InitAHPanel()
         end)
         r:SetScript("OnLeave", function(selfR)
             local e = selfR.entry
-            if e and e.isSteal then selfR:SetBackdropColor(0.22, 0.10, 0.28, 0.90)
-            elseif e and e.dupUnique then selfR:SetBackdropColor(0.25, 0.08, 0.08, 0.85)
-            else selfR:SetBackdropColor(0.10, 0.10, 0.18, (i % 2 == 0) and 0.72 or 0.50) end
+            if e and e.isSteal then selfR:SetBackdropColor(0.22, 0.10, 0.28, 0.98)
+            elseif e and e.dupUnique then selfR:SetBackdropColor(0.25, 0.08, 0.08, 0.98)
+            else selfR:SetBackdropColor((i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.095 or 0.072, (i % 2 == 0) and 0.165 or 0.132, 0.98) end
             GameTooltip:Hide()
         end)
         r:SetScript("OnClick", function(selfR, btn)
@@ -2654,11 +2737,15 @@ function Gear:InitAHPanel()
         self.ahRows[i] = r
     end
 
-    local hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("BOTTOMLEFT", 10, 8); hint:SetText("LClick: Search | Shift: Link | RClick: Ignore")
+    local ftrDiv = p:CreateTexture(nil, "ARTWORK")
+    ftrDiv:SetHeight(1); ftrDiv:SetPoint("BOTTOMLEFT", 10, 44); ftrDiv:SetPoint("BOTTOMRIGHT", -10, 44)
+    ftrDiv:SetColorTexture(0.28, 0.25, 0.48, 0.72)
+
     local specTip = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    specTip:SetPoint("BOTTOMLEFT", 10, 22); specTip:SetWidth(336); specTip:SetJustifyH("LEFT"); specTip:SetTextColor(0.65, 0.85, 1.0)
+    specTip:SetPoint("BOTTOMLEFT", 10, 26); specTip:SetWidth(492); specTip:SetJustifyH("LEFT"); specTip:SetTextColor(0.65, 0.85, 1.0)
     self.ahSpecTip = specTip
+    local hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("BOTTOMLEFT", 10, 10); hint:SetText("LClick: Search | Alt: Cart | Ctrl: Pin | Shift: Link | RClick: Ignore")
 
     p:Hide()
     self.ahPanel = p
