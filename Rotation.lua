@@ -474,7 +474,7 @@ function Rotation:Init()
     f:SetBackdropColor(0.05, 0.04, 0.10, 0.84)
     f:SetBackdropBorderColor(0.55, 0.35, 0.90, 0.85)
     f:SetScript("OnDragStart", function(sf)
-        if not (VRKMageDB and VRKMageDB.locked) or (VRKMageDB and VRKMageDB.rotUnlocked) then
+        if not (VRKMageDB and VRKMageDB.rotLocked == true) then
             sf:StartMoving()
         end
     end)
@@ -488,16 +488,21 @@ function Rotation:Init()
         end
     end)
     f:SetScript("OnEnter", function(sf)
-        if VRKMageDB and (VRKMageDB.rotUnlocked or not VRKMageDB.locked) then
+        if not (VRKMageDB and VRKMageDB.rotLocked == true) then
             GameTooltip:SetOwner(sf, "ANCHOR_TOP")
             GameTooltip:SetText("Rotation HUD", 0.41, 0.80, 0.94)
-            GameTooltip:AddLine("Left-Drag to move anywhere", 1, 1, 1)
-            GameTooltip:AddLine("Right-Click to lock position", 0.85, 0.85, 0.95)
-            GameTooltip:AddLine("Click X to hide (toggle back in Options or /vrkmage rot)", 0.70, 0.70, 0.80)
+            GameTooltip:AddLine("Left-Drag anywhere (incl. AoE/ST) to move", 1, 1, 1)
+            GameTooltip:AddLine("Click X to hide (Options -> Rotation or /vrkmage rot)", 0.70, 0.70, 0.80)
             GameTooltip:Show()
         end
+        if sf._closeBtn then sf._closeBtn:SetAlpha(1.0) end
     end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:SetScript("OnLeave", function(sf)
+        GameTooltip:Hide()
+        if sf._closeBtn and not (VRKMageDB and (VRKMageDB.rotUnlocked or not VRKMageDB.locked)) then
+            sf._closeBtn:SetAlpha(0.55)
+        end
+    end)
 
     local closeBtn = CreateFrame("Button", nil, f, "BackdropTemplate")
     closeBtn:SetSize(16, 16)
@@ -531,6 +536,7 @@ function Rotation:Init()
     end)
     closeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     closeBtn:Hide()
+    f._closeBtn = closeBtn
     self.closeBtn = closeBtn
 
     local phaseText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -550,7 +556,22 @@ function Rotation:Init()
     local aoeText = aoeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     aoeText:SetPoint("CENTER", aoeBtn, "CENTER", 0, 0)
     aoeBtn.label = aoeText
-    aoeBtn:SetScript("OnClick", function()
+    aoeBtn:RegisterForDrag("LeftButton")
+    aoeBtn:SetScript("OnMouseDown", function(selfBtn)
+        selfBtn.wasDragged = false
+    end)
+    aoeBtn:SetScript("OnDragStart", function(selfBtn)
+        if not (VRKMageDB and VRKMageDB.rotLocked == true) then
+            selfBtn.wasDragged = true
+            f:StartMoving()
+        end
+    end)
+    aoeBtn:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        if NS.Core then NS.Core:SnapFramePos(f, "rotPos") end
+    end)
+    aoeBtn:SetScript("OnClick", function(selfBtn)
+        if selfBtn.wasDragged then selfBtn.wasDragged = false; return end
         if not VRKMageDB then return end
         VRKMageDB.rotAoE = not VRKMageDB.rotAoE
         Rotation:UpdateAoEButton()
@@ -558,7 +579,7 @@ function Rotation:Init()
     end)
     aoeBtn:SetScript("OnEnter", function(selfBtn)
         GameTooltip:SetOwner(selfBtn, "ANCHOR_TOP")
-        GameTooltip:SetText("Click to toggle ST / AoE rotation", 1, 1, 1)
+        GameTooltip:SetText("Click: toggle ST / AoE | Drag: move", 1, 1, 1)
         GameTooltip:Show()
     end)
     aoeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -689,15 +710,13 @@ function Rotation:SetUnlocked(unlocked)
     if not VRKMageDB then return end
     if unlocked then
         VRKMageDB.showRotation = true
+        VRKMageDB.rotLocked = false
         VRKMageDB.rotUnlocked = true
-        NS.Print("Rotation frame |cff33ff99UNLOCKED|r — drag to move, Right-Click to lock (or |cff69ccf0/vrkmage rot lock|r).")
+        NS.Print("Rotation frame |cff33ff99UNLOCKED|r — drag anywhere (incl. AoE/ST) to move, Right-Click to lock (or |cff69ccf0/vrkmage rot lock|r).")
     else
         VRKMageDB.rotUnlocked = false
-        if not VRKMageDB.locked then
-            NS.Print("Rotation frame unlocked because global Unlock Frames is active (use |cff69ccf0/vrkmage lock|r).")
-        else
-            NS.Print("Rotation frame |cffff6644LOCKED|r.")
-        end
+        VRKMageDB.rotLocked = true
+        NS.Print("Rotation frame |cffff6644LOCKED|r.")
     end
     self:ApplySettings()
     if NS.Options and NS.Options.Refresh then NS.Options:Refresh() end
@@ -728,12 +747,16 @@ end
 function Rotation:ApplySettings()
     if not self.frame or not VRKMageDB then return end
     local cfg = VRKMageDB
-    local unlocked = (not cfg.locked) or (cfg.rotUnlocked == true)
+    local preview = (not cfg.locked) or (cfg.rotUnlocked == true)
+    local draggable = not (cfg.rotLocked == true)
     self.frame:SetScale(cfg.scale or 1.0)
     self.frame:SetSize(cfg.rotShowThird and 180 or 142, 82)
-    self.frame:EnableMouse(unlocked)
-    if self.closeBtn then self.closeBtn:SetShown(unlocked) end
-    if unlocked then
+    self.frame:EnableMouse(draggable)
+    if self.closeBtn then
+        self.closeBtn:SetShown(draggable)
+        self.closeBtn:SetAlpha(preview and 1.0 or 0.55)
+    end
+    if preview then
         self.frame:SetBackdropBorderColor(0.30, 0.90, 1.00, 0.98)
     else
         self.frame:SetBackdropBorderColor(0.55, 0.35, 0.90, 0.85)

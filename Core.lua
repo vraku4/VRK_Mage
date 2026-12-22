@@ -239,6 +239,7 @@ local DEFAULTS = {
     pos                   = { point = "CENTER", relPoint = "CENTER", x = 0, y = 135 },
     rotPos                = { point = "CENTER", relPoint = "CENTER", x = 0, y = -28 },
     rotUnlocked           = false,
+    rotLocked             = false,
     abPos                 = { point = "CENTER", relPoint = "CENTER", x = 0, y = -90 },
     cdPos                 = { point = "CENTER", relPoint = "CENTER", x = 0, y = -138 },
     chanPos               = { point = "CENTER", relPoint = "CENTER", x = 0, y = -182 },
@@ -1624,12 +1625,14 @@ SlashCmdList["VRKMAGE"] = function(msg)
     elseif cmd == "lock" then
         VRKMageDB.locked = true
         VRKMageDB.rotUnlocked = false
+        VRKMageDB.rotLocked = true
         NS.Procs.testEndTime = 0
         Core:ApplyAllSettings()
         Core:ScanAuras()
         NS.Print("All frames |cffff6644locked|r.")
     elseif cmd == "unlock" then
         VRKMageDB.locked = false
+        VRKMageDB.rotLocked = false
         NS.Procs.testEndTime = GetTime() + 20
         Core:ApplyAllSettings()
         Core:ScanAuras()

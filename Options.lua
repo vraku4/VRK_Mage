@@ -591,13 +591,14 @@ function Options:Init()
               NS.Print("Rotation helper: " .. (v and "|cff33ff99ON|r" or "|cffff6644OFF|r"))
           end },
         { isCycle = true,
-          getter = function() return (VRKMageDB and (VRKMageDB.rotUnlocked == true or not VRKMageDB.locked)) and true or false end,
+          getter = function() return not (VRKMageDB and VRKMageDB.rotLocked == true) end,
           cycler = function(v) return not v end,
-          formatter = function(v) return v and "Lock Rotation" or "Move Rotation" end,
+          formatter = function(v) return v and "Lock Rotation" or "Unlock Rotation" end,
           postFn = function(v)
               if NS.Rotation and NS.Rotation.SetUnlocked then
                   NS.Rotation:SetUnlocked(v)
               elseif VRKMageDB then
+                  VRKMageDB.rotLocked = not v
                   VRKMageDB.rotUnlocked = v
                   ApplyAll()
               end
