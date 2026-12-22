@@ -356,12 +356,13 @@ function QS:UpdateUI()
             filtered[#filtered + 1] = e
         end
     end
-    local maxOffset = math.max(0, #filtered - #self.rows)
+    local visRows = self.visibleRows or #self.rows
+    local maxOffset = math.max(0, #filtered - visRows)
     if scrollOffset > maxOffset then scrollOffset = maxOffset end
     if scrollOffset < 0 then scrollOffset = 0 end
     if self.pageLbl then
-        if #filtered > #self.rows then
-            self.pageLbl:SetText(string.format("%d-%d/%d", scrollOffset + 1, math.min(#filtered, scrollOffset + #self.rows), #filtered))
+        if #filtered > visRows then
+            self.pageLbl:SetText(string.format("%d-%d/%d", scrollOffset + 1, math.min(#filtered, scrollOffset + visRows), #filtered))
         else
             self.pageLbl:SetText("")
         end
@@ -369,7 +370,7 @@ function QS:UpdateUI()
 
     for i = 1, #self.rows do
         local r = self.rows[i]
-        local e = filtered[scrollOffset + i]
+        local e = (i <= visRows) and filtered[scrollOffset + i] or nil
         if e then
             r.entry = e
             r.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -421,7 +422,9 @@ function QS:Init()
     local anchor = AuctionHouseFrame or AuctionFrame or UIParent
 
     local f = CreateFrame("Frame", "VRKMageAHQuickSell", UIParent, "BackdropTemplate")
-    f:SetSize(366, 482); f:SetFrameStrata("HIGH"); f:SetClampedToScreen(true)
+    local initW = (VRKMageDB and tonumber(VRKMageDB.qsW)) or 366
+    local initH = (VRKMageDB and tonumber(VRKMageDB.qsH)) or 482
+    f:SetSize(initW, initH); f:SetFrameStrata("HIGH"); f:SetClampedToScreen(true)
     f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
     if anchor ~= UIParent then f:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
@@ -483,6 +486,7 @@ function QS:Init()
     -- Search Box + Scroll hint right between Controls and Status
     local sb = CreateFrame("EditBox", nil, f, "BackdropTemplate")
     sb:SetSize(188, 18); sb:SetPoint("TOPLEFT", 12, -75); sb:SetAutoFocus(false)
+    self.searchBox = sb
     sb:SetFontObject(GameFontHighlightSmall); sb:SetTextInsets(6, 6, 1, 1)
     UI.SetFlatBorder(sb, 0.04, 0.04, 0.08, 0.95, 0.32, 0.28, 0.55, 0.85)
     local sHint = sb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -529,10 +533,11 @@ function QS:Init()
     local c1 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c1:SetPoint("LEFT", 26, 0); c1:SetText("Backpack Item")
     local c2 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c2:SetPoint("RIGHT", -62, 0); c2:SetText("Post Price")
     local c3 = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c3:SetPoint("RIGHT", -10, 0); c3:SetText("Sell")
+    self.colHdr = colHdr
 
-    -- 12 Item Rows
+    -- 26 Item Rows (dynamically revealed based on panel height!)
     self.rows = {}
-    for i = 1, 12 do
+    for i = 1, 26 do
         local r = CreateFrame("Button", nil, f, "BackdropTemplate")
         r:SetSize(342, 24); r:SetPoint("TOPLEFT", 12, -130 - (i - 1) * 26)
         UI.SetFlatBorder(r, 0.08, 0.08, 0.15, (i % 2 == 0) and 0.94 or 0.72, 0.22, 0.20, 0.36, 0.55)
@@ -592,14 +597,14 @@ function QS:Init()
         QS.greyBtn:SetText(VRKMageDB.qsHideGrey and "NoGrey" or "Greys+")
         QS:ScanBags()
     end, false)
-    greyBtn:SetPoint("RIGHT", -148, 0)
+    greyBtn:SetPoint("RIGHT", -160, 0)
     self.greyBtn = greyBtn
 
     local skipViewBtn = UI.CreateFlatButton(f.vrkFooter, 68, 18, "Skips:0", function()
         QS.showSkipped = not QS.showSkipped
         QS:ScanBags()
     end, false)
-    skipViewBtn:SetPoint("RIGHT", -76, 0)
+    skipViewBtn:SetPoint("RIGHT", -88, 0)
     self.skipViewBtn = skipViewBtn
 
     local clrSkipBtn = UI.CreateFlatButton(f.vrkFooter, 66, 18, "Clear Skip", function()
@@ -608,10 +613,42 @@ function QS:Init()
         NS.Print("|cff33ff99[Quick Sell]|r Cleared all skipped items.")
         QS:ScanBags()
     end, false)
-    clrSkipBtn:SetPoint("RIGHT", -6, 0)
+    clrSkipBtn:SetPoint("RIGHT", -18, 0)
+
+    function QS:Reflow()
+        if not self.frame then return end
+        local w = self.frame:GetWidth() or 366
+        local h = self.frame:GetHeight() or 482
+        local contentW = math.max(342, w - 24)
+        if self.statusLbl then self.statusLbl:SetWidth(contentW) end
+        if self.colHdr then self.colHdr:SetWidth(contentW) end
+        if self.searchBox then self.searchBox:SetWidth(math.max(150, contentW - 154)) end
+        local availH = math.max(104, h - 130 - 34)
+        self.visibleRows = math.max(4, math.min(#self.rows, math.floor(availH / 26)))
+        local nameW = math.max(100, contentW - 182)
+        for i = 1, #self.rows do
+            local r = self.rows[i]
+            r:SetWidth(contentW)
+            if r.name then r.name:SetWidth(nameW) end
+        end
+    end
+
+    f:SetScript("OnSizeChanged", function()
+        QS:Reflow()
+        QS:UpdateUI()
+    end)
+    UI.AddResizeGrip(f, 366, 300, 860, 900, function()
+        if VRKMageDB then
+            VRKMageDB.qsW = math.floor(f:GetWidth() + 0.5)
+            VRKMageDB.qsH = math.floor(f:GetHeight() + 0.5)
+        end
+        QS:Reflow()
+        QS:UpdateUI()
+    end)
 
     f:Hide()
     self.frame = f
+    self:Reflow()
 end
 
 function QS:OnAuctionHouseEvent(event, arg1)

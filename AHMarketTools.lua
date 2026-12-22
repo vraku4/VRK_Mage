@@ -272,7 +272,9 @@ function MT:Toggle()
     if not self.frame then
         local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageAHMarketTools", UIParent, "BackdropTemplate")
-        f:SetSize(580, 426); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        local initW = (VRKMageDB and tonumber(VRKMageDB.ahMarketW)) or 580
+        local initH = (VRKMageDB and tonumber(VRKMageDB.ahMarketH)) or 426
+        f:SetSize(initW, initH); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         if UISpecialFrames then
@@ -284,6 +286,7 @@ function MT:Toggle()
         UI.SkinWindow(f, "|cff69ccf0VRK AH Market Tools|r |cffffd233v7.4.0|r", "Deals & Spikes • Pot/Oil ROI • DE & Craft • Raid Shopping • DB Health", { headerH = 42, footerH = 38 })
 
         self.tabBtns = {}
+        local tabList = {}
         local tabs = {
             { "DEALS", "Deals" },
             { "ROI",   "Pot/Oil" },
@@ -298,6 +301,7 @@ function MT:Toggle()
             local b = UI.CreateFlatButton(f, 88, 24, td[2], function() MT:SelectTab(td[1]) end, false)
             b:SetPoint("TOPLEFT", tx, -50)
             self.tabBtns[td[1]] = b
+            tabList[i] = b
             tx = tx + 92
         end
 
@@ -359,7 +363,7 @@ function MT:Toggle()
         local proB = UI.CreateFlatButton(f.vrkFooter, 90, 22, "AH Pro", function()
             if NS.AHSuitePro then NS.AHSuitePro:Toggle() end
         end, true)
-        proB:SetPoint("RIGHT", -14, 0)
+        proB:SetPoint("RIGHT", -22, 0)
 
         local qsB = UI.CreateFlatButton(f.vrkFooter, 90, 22, "Quick Sell", function()
             if NS.AHQuickSell then NS.AHQuickSell:Toggle() end
@@ -372,6 +376,28 @@ function MT:Toggle()
             MT:SelectTab("WATCH")
         end, false)
         upB:SetPoint("LEFT", csvB, "RIGHT", 6, 0)
+
+        local function ReflowMarket()
+            local w = f:GetWidth() or 580
+            local usable = math.max(500, w - 28)
+            local gap = 4
+            local bw = math.floor((usable - gap * (#tabList - 1)) / #tabList)
+            for i = 1, #tabList do
+                tabList[i]:SetWidth(bw)
+                tabList[i]:ClearAllPoints()
+                tabList[i]:SetPoint("TOPLEFT", 14 + (i - 1) * (bw + gap), -50)
+            end
+            if self.watchBar then self.watchBar:SetWidth(usable) end
+        end
+        f:SetScript("OnSizeChanged", ReflowMarket)
+        UI.AddResizeGrip(f, 540, 320, 1040, 820, function()
+            if VRKMageDB then
+                VRKMageDB.ahMarketW = math.floor(f:GetWidth() + 0.5)
+                VRKMageDB.ahMarketH = math.floor(f:GetHeight() + 0.5)
+            end
+            ReflowMarket()
+        end)
+        ReflowMarket()
 
         self.frame = f
         f:Hide()

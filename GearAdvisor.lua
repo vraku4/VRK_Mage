@@ -2216,7 +2216,7 @@ function Gear:UpdateAHPanel()
     end
 
     local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
-    local maxRows = compact and 10 or #self.ahRows
+    local maxRows = self._ahVisibleRows or (compact and 10 or #self.ahRows)
     for i = 1, #self.ahRows do
         local row = self.ahRows[i]
         local e = (i <= maxRows) and ahResults[i] or nil
@@ -2280,6 +2280,69 @@ function Gear:ShowAHShareWindow()
     self.ahShareFrame:Show(); self.ahShareFrame.box:HighlightText()
 end
 
+function Gear:ReflowAHPanel()
+    if not self.ahPanel then return end
+    local p = self.ahPanel
+    local w = p:GetWidth() or 512
+    local h = p:GetHeight() or 568
+    local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
+
+    local rightX = compact and 10 or 142
+    local rightW = math.max(220, w - rightX - 10)
+    local statusY = compact and -112 or -136
+    local colHdrY = compact and -128 or -152
+    local rowStartY = compact and -149 or -173
+
+    if self.ahStatus then
+        self.ahStatus:ClearAllPoints()
+        self.ahStatus:SetPoint("TOPLEFT", rightX, statusY)
+        self.ahStatus:SetWidth(math.max(120, rightW - 104))
+    end
+    if self.ahCashLbl then
+        self.ahCashLbl:ClearAllPoints()
+        self.ahCashLbl:SetPoint("TOPRIGHT", -10, statusY)
+    end
+    if self.ahColHdr then
+        self.ahColHdr:ClearAllPoints()
+        self.ahColHdr:SetPoint("TOPLEFT", rightX, colHdrY)
+        self.ahColHdr:SetWidth(rightW)
+    end
+
+    -- Auto-fit left vertical slot list heights so all 17 slots fit at any panel height
+    if not compact and self.ahSlotButtons and #self.ahSlotButtons > 0 then
+        local slotAreaH = math.max(220, h - 152 - 52)
+        local step = math.max(15, math.min(23, math.floor(slotAreaH / #self.ahSlotButtons)))
+        local btnH = math.max(14, step - 1)
+        for i = 1, #self.ahSlotButtons do
+            local b = self.ahSlotButtons[i]
+            b:SetSize(118, btnH)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 10, -152 - (i - 1) * step)
+            if b.icon then
+                local icSz = math.max(12, math.min(16, btnH - 4))
+                b.icon:SetSize(icSz, icSz)
+            end
+        end
+    end
+
+    local availH = math.max(130, h - math.abs(rowStartY) - 52)
+    local visRows = math.max(4, math.min(#self.ahRows, math.floor(availH / 26)))
+    self._ahVisibleRows = visRows
+    if self.ahRows then
+        local nameW = math.max(80, rightW - 160)
+        for i = 1, #self.ahRows do
+            local r = self.ahRows[i]
+            r:SetWidth(rightW)
+            if r.name then r.name:SetWidth(nameW) end
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", rightX, rowStartY - (i - 1) * 26)
+        end
+    end
+    if self.ahSpecTip then
+        self.ahSpecTip:SetWidth(math.max(220, w - 20))
+    end
+end
+
 function Gear:ApplyAHCompactMode()
     if not self.ahPanel then return end
     local compact = VRKMageDB and VRKMageDB.ahCompactMode == true
@@ -2306,36 +2369,19 @@ function Gear:ApplyAHCompactMode()
         self.ahHDivider:SetPoint("TOPRIGHT", -10, hDivY)
     end
 
-    local rightX = compact and 10 or 142
-    local statusY = compact and -112 or -136
-    local colHdrY = compact and -128 or -152
-    local rowStartY = compact and -149 or -173
-
-    if self.ahStatus then
-        self.ahStatus:ClearAllPoints()
-        self.ahStatus:SetPoint("TOPLEFT", rightX, statusY)
-        self.ahStatus:SetWidth(256)
+    if compact then
+        if self.ahPanel.SetResizeBounds then self.ahPanel:SetResizeBounds(360, 320, 760, 820) end
+        local cw = (VRKMageDB and tonumber(VRKMageDB.ahCompactW)) or 380
+        local ch = (VRKMageDB and tonumber(VRKMageDB.ahCompactH)) or 456
+        self.ahPanel:SetSize(cw, ch)
+    else
+        if self.ahPanel.SetResizeBounds then self.ahPanel:SetResizeBounds(460, 440, 920, 900) end
+        local fw = (VRKMageDB and tonumber(VRKMageDB.ahPanelW)) or 512
+        local fh = (VRKMageDB and tonumber(VRKMageDB.ahPanelH)) or 568
+        self.ahPanel:SetSize(fw, fh)
     end
-    if self.ahCashLbl then
-        self.ahCashLbl:ClearAllPoints()
-        self.ahCashLbl:SetPoint("TOPRIGHT", -10, statusY)
-    end
-    if self.ahColHdr then
-        self.ahColHdr:ClearAllPoints()
-        self.ahColHdr:SetPoint("TOPLEFT", rightX, colHdrY)
-    end
-    if self.ahRows then
-        for i = 1, #self.ahRows do
-            self.ahRows[i]:ClearAllPoints()
-            self.ahRows[i]:SetPoint("TOPLEFT", rightX, rowStartY - (i - 1) * 26)
-        end
-    end
-    if self.ahSpecTip then
-        self.ahSpecTip:SetWidth(compact and 360 or 492)
-    end
-
-    self.ahPanel:SetSize(compact and 380 or 512, compact and 456 or 568)
     if self.ahCompactBtn then self.ahCompactBtn:SetText(compact and "Full" or "Compact") end
+    self:ReflowAHPanel()
     self:UpdateAHPanel()
 end
 
@@ -2649,9 +2695,9 @@ function Gear:InitAHPanel()
     hPrice:SetPoint("RIGHT", -6, 0); hPrice:SetText("Price")
     self.ahColHdr = colHdr
 
-    -- 13 Recommendation Rows (solid opaque, right column aligned with slot list!)
+    -- 26 Recommendation Rows (auto-sized dynamically when panel is resized!)
     self.ahRows = {}
-    for i = 1, 13 do
+    for i = 1, 26 do
         local r = CreateFrame("Button", nil, p, "BackdropTemplate")
         r:SetSize(360, 24)
         r:SetPoint("TOPLEFT", 142, -173 - (i - 1) * 26)
@@ -2746,6 +2792,24 @@ function Gear:InitAHPanel()
     self.ahSpecTip = specTip
     local hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 10, 10); hint:SetText("LClick: Search | Alt: Cart | Ctrl: Pin | Shift: Link | RClick: Ignore")
+
+    p:SetScript("OnSizeChanged", function()
+        Gear:ReflowAHPanel()
+        Gear:UpdateAHPanel()
+    end)
+    UI.AddResizeGrip(p, 460, 440, 920, 900, function()
+        if VRKMageDB then
+            if VRKMageDB.ahCompactMode then
+                VRKMageDB.ahCompactW = math.floor(p:GetWidth() + 0.5)
+                VRKMageDB.ahCompactH = math.floor(p:GetHeight() + 0.5)
+            else
+                VRKMageDB.ahPanelW = math.floor(p:GetWidth() + 0.5)
+                VRKMageDB.ahPanelH = math.floor(p:GetHeight() + 0.5)
+            end
+        end
+        Gear:ReflowAHPanel()
+        Gear:UpdateAHPanel()
+    end)
 
     p:Hide()
     self.ahPanel = p

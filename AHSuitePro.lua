@@ -149,6 +149,7 @@ function AHP:OpenCSVExport()
         eb:SetMultiLine(true); eb:SetAutoFocus(true); eb:SetFontObject("ChatFontSmall")
         eb:SetPoint("TOPLEFT", 14, -50); eb:SetPoint("BOTTOMRIGHT", -14, 14)
         eb:SetScript("OnEscapePressed", function() f:Hide() end)
+        UI.AddResizeGrip(f, 360, 160, 920, 700)
         f.box = eb; self.csvFrame = f
     end
     local lines = { "ItemID,MinCopper,AvgCopper,MaxCopper,Samples" }
@@ -305,7 +306,9 @@ function AHP:Toggle()
     if not self.frame then
         local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageAHProFrame", UIParent, "BackdropTemplate")
-        f:SetSize(560, 420); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        local initW = (VRKMageDB and tonumber(VRKMageDB.ahProW)) or 560
+        local initH = (VRKMageDB and tonumber(VRKMageDB.ahProH)) or 420
+        f:SetSize(initW, initH); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         if UISpecialFrames then
@@ -317,6 +320,7 @@ function AHP:Toggle()
         UI.SkinWindow(f, "|cff69ccf0VRK AH Pro|r |cffffd233Intelligence Suite|r", "Budget Cart • Flips & DE • Raid Mats • Pins/Ignore • My Auctions", { headerH = 44, footerH = 38 })
 
         self.tabBtns = {}
+        local tabList = {}
         local tabs = {
             { "CART",  "Cart" },
             { "FLIP",  "Flip & DE" },
@@ -330,6 +334,7 @@ function AHP:Toggle()
             local b = UI.CreateFlatButton(f, 102, 24, td[2], function() AHP:SelectTab(td[1]) end, false)
             b:SetPoint("TOPLEFT", tx, -52)
             self.tabBtns[td[1]] = b
+            tabList[i] = b
             tx = tx + 107
         end
 
@@ -367,7 +372,28 @@ function AHP:Toggle()
         end, false)
         clrB:SetPoint("LEFT", guildB, "RIGHT", 6, 0)
         local fresh = f.vrkFooter:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        fresh:SetPoint("RIGHT", -14, 0); self.freshLbl = fresh
+        fresh:SetPoint("RIGHT", -22, 0); self.freshLbl = fresh
+
+        local function ReflowPro()
+            local w = f:GetWidth() or 560
+            local usable = math.max(460, w - 28)
+            local gap = 5
+            local bw = math.floor((usable - gap * (#tabList - 1)) / #tabList)
+            for i = 1, #tabList do
+                tabList[i]:SetWidth(bw)
+                tabList[i]:ClearAllPoints()
+                tabList[i]:SetPoint("TOPLEFT", 14 + (i - 1) * (bw + gap), -52)
+            end
+        end
+        f:SetScript("OnSizeChanged", ReflowPro)
+        UI.AddResizeGrip(f, 520, 320, 1040, 820, function()
+            if VRKMageDB then
+                VRKMageDB.ahProW = math.floor(f:GetWidth() + 0.5)
+                VRKMageDB.ahProH = math.floor(f:GetHeight() + 0.5)
+            end
+            ReflowPro()
+        end)
+        ReflowPro()
 
         self.frame = f
         f:Hide()
