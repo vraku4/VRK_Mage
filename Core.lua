@@ -1265,6 +1265,10 @@ evt:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     elseif event == "PLAYER_MONEY" then
         if NS.LevelingSuite then NS.LevelingSuite:OnMoneyChanged() end
         if NS.SessionAnalytics then NS.SessionAnalytics:OnMoneyChanged() end
+        if NS.AHMarketTools then
+            local inAH = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown()) or false
+            NS.AHMarketTools:OnMoneyChanged(inAH)
+        end
 
     elseif event == "DISPLAY_SIZE_CHANGED" then
         Core:ApplyAllSettings()
@@ -1661,6 +1665,14 @@ SlashCmdList["VRKMAGE"] = function(msg)
             NS.Print("AH panels docked on: |cffffd233" .. (VRKMageDB.ahDockLeft and "LEFT" or "RIGHT") .. "|r side of Auction House.")
             if NS.GearAdvisor and NS.GearAdvisor.ahPanel then NS.GearAdvisor:InitAHPanel() end
             if NS.AHQuickSell and NS.AHQuickSell.frame then NS.AHQuickSell:OnAuctionHouseEvent("AUCTION_HOUSE_SHOW") end
+        end
+    elseif cmd == "ahwatch" then
+        local wName, wPrice = string.match(arg or "", "^(.-)%s+(%S+)$")
+        if wName and wPrice and NS.AHMarketTools and NS.GearAdvisor then
+            local c = NS.GearAdvisor:ParsePriceCopper(wPrice)
+            if c then NS.AHMarketTools:AddWatch(wName, c) else NS.Print("Usage: /vrkmage ahwatch Freezing Band 20g") end
+        else
+            if NS.AHMarketTools then NS.AHMarketTools:Toggle(); NS.AHMarketTools:SelectTab("WATCH") end
         end
     elseif cmd == "prepbuffs" then
         if NS.GearAdvisor then

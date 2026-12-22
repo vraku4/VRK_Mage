@@ -77,6 +77,48 @@ local function GetItemNameSafe(itemID)
     return "Item #" .. tostring(itemID)
 end
 
+function MT:OnMoneyChanged(inAH)
+    local cur = (GetMoney and NS.Readable(GetMoney())) or 0
+    if self.lastMoney == nil then self.lastMoney = cur; return end
+    local delta = cur - self.lastMoney
+    self.lastMoney = cur
+    if not inAH or delta == 0 or not VRKMageDB then return end
+    local day = date and date("%Y-%m-%d") or "today"
+    VRKMageDB.ahLedger = VRKMageDB.ahLedger or {}
+    local row = VRKMageDB.ahLedger[day] or { spent = 0, earned = 0 }
+    if delta < 0 then row.spent = row.spent + math.abs(delta)
+    else row.earned = row.earned + delta end
+    VRKMageDB.ahLedger[day] = row
+end
+
+function MT:AddWatch(itemNameOrID, maxCopper)
+    if not itemNameOrID or itemNameOrID == "" then return end
+    VRKMageDB = VRKMageDB or {}
+    VRKMageDB.ahWatchlist = VRKMageDB.ahWatchlist or {}
+    local key = string.lower(tostring(itemNameOrID))
+    VRKMageDB.ahWatchlist[key] = { label = tostring(itemNameOrID), maxPrice = math.floor(tonumber(maxCopper) or 50000) }
+    NS.Print(string.format("|cffff66ff[AH Watch]|r Added |cffffd233%s|r <= %s", tostring(itemNameOrID), Fmt(maxCopper or 50000)))
+    if self.frame and self.frame:IsShown() then self:SelectTab("WATCH") end
+end
+
+function MT:CheckWatchlist(itemID, itemName, price)
+    if not (VRKMageDB and VRKMageDB.ahWatchlist and price and price > 0) then return end
+    local low = type(itemName) == "string" and string.lower(itemName) or ""
+    local idStr = tostring(itemID or "")
+    for key, w in pairs(VRKMageDB.ahWatchlist) do
+        if (key == idStr or (low ~= "" and string.find(low, key, 1, true))) and price <= (w.maxPrice or 0) then
+            local stamp = key .. ":" .. tostring(price)
+            self._watchAlerted = self._watchAlerted or {}
+            if not self._watchAlerted[stamp] then
+                self._watchAlerted[stamp] = true
+                NS.Print(string.format("|cffff66ff[AH WATCH HIT!]|r |cffffd233%s|r found for |cff22ff66%s|r (<= %s)!",
+                    itemName or w.label, Fmt(price), Fmt(w.maxPrice)))
+                if NS.PlaySoundKey then NS.PlaySoundKey("ready") end
+            end
+        end
+    end
+end
+
 function MT:SelectTab(key)
     self.activeTab = key
     if not self.frame then return end
@@ -185,6 +227,31 @@ function MT:SelectTab(key)
         lines[#lines + 1] = string.format("  Last Upgrade Scan         : %s (%s seen)", tostring(meta and meta.time or "never"), tostring(meta and meta.totalSeen or 0))
         lines[#lines + 1] = " "
         lines[#lines + 1] = "|cff888899Use 'Prune 1-Sample' below to keep SavedVariables small and fast.|r"
+
+    elseif key == "WATCH" then
+        lines[#lines + 1] = "|cffff66ff=== Smart AH Watchlist & 7-Day Gold Ledger ===|r"
+        local wl = (VRKMageDB and VRKMageDB.ahWatchlist) or {}
+        local wc = 0
+        for _, w in pairs(wl) do
+            wc = wc + 1
+            lines[#lines + 1] = string.format("  |cffff66ff★|r %-26s alert <= |cff33ff99%s|r", w.label or "?", Fmt(w.maxPrice or 0))
+        end
+        if wc == 0 then lines[#lines + 1] = "  |cff888899No watches yet. Use the box below or /vrkmage ahwatch <item> <price>.|r" end
+        lines[#lines + 1] = " "
+        lines[#lines + 1] = "|cffffd233=== AH Gold Ledger (Recent Days) ===|r"
+        local ledger = (VRKMageDB and VRKMageDB.ahLedger) or {}
+        local days = {}
+        for d in pairs(ledger) do days[#days + 1] = d end
+        table.sort(days, function(a, b) return a > b end)
+        local totS, totE = 0, 0
+        for i = 1, math.min(7, #days) do
+            local r = ledger[days[i]]
+            totS = totS + (r.spent or 0); totE = totE + (r.earned or 0)
+            lines[#lines + 1] = string.format("  %s  |  Earned: |cff33ff99%s|r  |  Spent: |cffff6666%s|r",
+                days[i], Fmt(r.earned or 0), Fmt(r.spent or 0))
+        end
+        if #days == 0 then lines[#lines + 1] = "  |cff888899Gold spent/earned at the AH is tracked automatically.|r"
+        else lines[#lines + 1] = string.format("  |cffffd2337-Day Net:|r %s%s|r", (totE >= totS) and "|cff33ff99+" or "|cffff5555-", Fmt(math.abs(totE - totS))) end
     end
 
     self.bodyText:SetText(table.concat(lines, "\n"))
@@ -207,19 +274,20 @@ function MT:Toggle()
 
         self.tabBtns = {}
         local tabs = {
-            { "DEALS", "Deals/Spikes" },
-            { "ROI",   "Pot/Oil ROI" },
-            { "DE",    "DE & Craft" },
+            { "DEALS", "Deals" },
+            { "ROI",   "Pot/Oil" },
+            { "DE",    "DE/Craft" },
             { "SHOP",  "Bulk Shop" },
+            { "WATCH", "Watch/Gold" },
             { "DB",    "DB Health" },
         }
         local tx = 14
         for i = 1, #tabs do
             local td = tabs[i]
-            local b = UI.CreateFlatButton(f, 106, 24, td[2], function() MT:SelectTab(td[1]) end, false)
+            local b = UI.CreateFlatButton(f, 88, 24, td[2], function() MT:SelectTab(td[1]) end, false)
             b:SetPoint("TOPLEFT", tx, -50)
             self.tabBtns[td[1]] = b
-            tx = tx + 111
+            tx = tx + 92
         end
 
         local card = CreateFrame("Frame", nil, f, "BackdropTemplate")
@@ -246,10 +314,22 @@ function MT:Toggle()
         end, false)
         csvB:SetPoint("LEFT", pruneB, "RIGHT", 6, 0)
 
-        local proB = UI.CreateFlatButton(f.vrkFooter, 106, 22, "Open AH Pro", function()
+        local proB = UI.CreateFlatButton(f.vrkFooter, 90, 22, "AH Pro", function()
             if NS.AHSuitePro then NS.AHSuitePro:Toggle() end
         end, true)
         proB:SetPoint("RIGHT", -14, 0)
+
+        local qsB = UI.CreateFlatButton(f.vrkFooter, 90, 22, "Quick Sell", function()
+            if NS.AHQuickSell then NS.AHQuickSell:Toggle() end
+        end, false)
+        qsB:SetPoint("RIGHT", proB, "LEFT", -6, 0)
+
+        local upB = UI.CreateFlatButton(f.vrkFooter, 90, 22, "Clear Watch", function()
+            if VRKMageDB then VRKMageDB.ahWatchlist = {} end
+            MT._watchAlerted = {}
+            MT:SelectTab("WATCH")
+        end, false)
+        upB:SetPoint("LEFT", csvB, "RIGHT", 6, 0)
 
         self.frame = f
         f:Hide()

@@ -1,4 +1,4 @@
-local ADDON_NAME, NS = ...
+﻿local ADDON_NAME, NS = ...
 if not NS.IS_MAGE then return end
 
 local Gear = {}
@@ -451,44 +451,44 @@ end
 -- #13 & #92 FIXED & Spec-Aware Pre-BiS + Raid Wishlist (removed 7721 Hand of Righteousness, fixed Illusionary Rod 7713!)
 local MAGE_WISHLIST = {
     -- Leveling / Mid Dungeon
-    [7714]  = { src = "SM Cathedral (Whitemane) — Hypnotic Blade", spec = "ALL" },
-    [7713]  = { src = "SM Library (Doan) — Illusionary Rod", spec = "ALL" },
-    [17710] = { src = "Maraudon (Princess) — Charstone Dirk", spec = "ALL" },
-    [10844] = { src = "Sunken Temple (Jammal'an) — Spire of Hakkar", spec = "ALL" },
+    [7714]  = { src = "SM Cathedral (Whitemane) â€” Hypnotic Blade", spec = "ALL" },
+    [7713]  = { src = "SM Library (Doan) â€” Illusionary Rod", spec = "ALL" },
+    [17710] = { src = "Maraudon (Princess) â€” Charstone Dirk", spec = "ALL" },
+    [10844] = { src = "Sunken Temple (Jammal'an) â€” Spire of Hakkar", spec = "ALL" },
     -- Pre-BiS Dungeons
-    [11832] = { src = "BRD (Emperor) — Burst of Knowledge", spec = "ARCANE" },
-    [11822] = { src = "BRD (Fineous) — Omnicast Boots", spec = "ALL" },
-    [11782] = { src = "BRD (Bael'Gar) — Boreal Mantle", spec = "FROST" },
-    [22240] = { src = "BRD (Ambassador) — Greaves of Withering Despair", spec = "ALL" },
-    [18526] = { src = "DM North (Tribute) — Crown of the Ogre King", spec = "ALL" },
-    [18385] = { src = "DM West (Tendris) — Robe of Everlasting Night", spec = "ALL" },
-    [18372] = { src = "DM West (Illyanna) — Blade of the New Moon", spec = "ALL" },
-    [18534] = { src = "DM North (Tribute) — Rod of the Ogre Magi", spec = "ALL" },
-    [13964] = { src = "Scholomance (Quest) — Witchblade", spec = "ALL" },
-    [14633] = { src = "Scholomance (Gandling) — Necropile Mantle", spec = "ALL" },
-    [18689] = { src = "Scholomance (Gandling) — Phantasmal Cloak", spec = "ALL" },
-    [13938] = { src = "Scholomance (Rattlegore) — Headmaster's Charge", spec = "ALL" },
-    [13396] = { src = "Strat Live (Archivist) — Skul's Ghastly Touch", spec = "ALL" },
-    [13386] = { src = "Strat UD (Baron) — Archivist Cape", spec = "ALL" },
-    [18740] = { src = "Strat UD (Baroness) — Thuzadin Sash", spec = "ALL" },
-    [13349] = { src = "Strat UD (Baron) — Scepter of the Unholy", spec = "ALL" },
-    [12930] = { src = "UBRS (Jed) — Briarwood Reed", spec = "ALL" },
-    [13178] = { src = "UBRS (Drakkisath) — Rosewine Circle", spec = "ALL" },
-    [12554] = { src = "LBRS (Omokk) — Hands of the Exalted Herald", spec = "ALL" },
-    [22267] = { src = "UBRS (Rend) — Spellweaver's Turban", spec = "ALL" },
-    [16686] = { src = "UBRS (Beast) — Magister's Crown", spec = "ALL" },
+    [11832] = { src = "BRD (Emperor) â€” Burst of Knowledge", spec = "ARCANE" },
+    [11822] = { src = "BRD (Fineous) â€” Omnicast Boots", spec = "ALL" },
+    [11782] = { src = "BRD (Bael'Gar) â€” Boreal Mantle", spec = "FROST" },
+    [22240] = { src = "BRD (Ambassador) â€” Greaves of Withering Despair", spec = "ALL" },
+    [18526] = { src = "DM North (Tribute) â€” Crown of the Ogre King", spec = "ALL" },
+    [18385] = { src = "DM West (Tendris) â€” Robe of Everlasting Night", spec = "ALL" },
+    [18372] = { src = "DM West (Illyanna) â€” Blade of the New Moon", spec = "ALL" },
+    [18534] = { src = "DM North (Tribute) â€” Rod of the Ogre Magi", spec = "ALL" },
+    [13964] = { src = "Scholomance (Quest) â€” Witchblade", spec = "ALL" },
+    [14633] = { src = "Scholomance (Gandling) â€” Necropile Mantle", spec = "ALL" },
+    [18689] = { src = "Scholomance (Gandling) â€” Phantasmal Cloak", spec = "ALL" },
+    [13938] = { src = "Scholomance (Rattlegore) â€” Headmaster's Charge", spec = "ALL" },
+    [13396] = { src = "Strat Live (Archivist) â€” Skul's Ghastly Touch", spec = "ALL" },
+    [13386] = { src = "Strat UD (Baron) â€” Archivist Cape", spec = "ALL" },
+    [18740] = { src = "Strat UD (Baroness) â€” Thuzadin Sash", spec = "ALL" },
+    [13349] = { src = "Strat UD (Baron) â€” Scepter of the Unholy", spec = "ALL" },
+    [12930] = { src = "UBRS (Jed) â€” Briarwood Reed", spec = "ALL" },
+    [13178] = { src = "UBRS (Drakkisath) â€” Rosewine Circle", spec = "ALL" },
+    [12554] = { src = "LBRS (Omokk) â€” Hands of the Exalted Herald", spec = "ALL" },
+    [22267] = { src = "UBRS (Rend) â€” Spellweaver's Turban", spec = "ALL" },
+    [16686] = { src = "UBRS (Beast) â€” Magister's Crown", spec = "ALL" },
     -- Classic Raids (MC / BWL / ZG / AQ / Naxx)
-    [18820] = { src = "MC (Ragnaros/etc.) — Talisman of Ephemeral Power", spec = "ALL" },
-    [17103] = { src = "MC (Golemagg) — Azuresong Mageblade", spec = "ALL" },
-    [18809] = { src = "MC (Baron Geddon) — Sash of Whispered Secrets", spec = "ALL" },
-    [19379] = { src = "BWL (Nefarian) — Neltharion's Tear", spec = "ALL" },
-    [19339] = { src = "BWL (Razorgore) — Mind Quickening Gem", spec = "ARCANE" },
-    [19347] = { src = "BWL (Chromaggus) — Claw of Chromaggus", spec = "ALL" },
-    [19950] = { src = "ZG (Zandalari) — Zandalarian Hero Charm", spec = "ALL" },
-    [19682] = { src = "Tailoring (ZG) — Bloodvine Vest", spec = "FIRE" },
-    [21179] = { src = "AQ40 (C'Thun) — Band of Dark Dominion", spec = "ALL" },
-    [23049] = { src = "Naxx (Sapphiron) — Sapphiron's Left Eye", spec = "ALL" },
-    [22589] = { src = "Naxx (Atiesh) — Greatstaff of the Guardian", spec = "ALL" },
+    [18820] = { src = "MC (Ragnaros/etc.) â€” Talisman of Ephemeral Power", spec = "ALL" },
+    [17103] = { src = "MC (Golemagg) â€” Azuresong Mageblade", spec = "ALL" },
+    [18809] = { src = "MC (Baron Geddon) â€” Sash of Whispered Secrets", spec = "ALL" },
+    [19379] = { src = "BWL (Nefarian) â€” Neltharion's Tear", spec = "ALL" },
+    [19339] = { src = "BWL (Razorgore) â€” Mind Quickening Gem", spec = "ARCANE" },
+    [19347] = { src = "BWL (Chromaggus) â€” Claw of Chromaggus", spec = "ALL" },
+    [19950] = { src = "ZG (Zandalari) â€” Zandalarian Hero Charm", spec = "ALL" },
+    [19682] = { src = "Tailoring (ZG) â€” Bloodvine Vest", spec = "FIRE" },
+    [21179] = { src = "AQ40 (C'Thun) â€” Band of Dark Dominion", spec = "ALL" },
+    [23049] = { src = "Naxx (Sapphiron) â€” Sapphiron's Left Eye", spec = "ALL" },
+    [22589] = { src = "Naxx (Atiesh) â€” Greatstaff of the Guardian", spec = "ALL" },
 }
 
 function Gear:GetWishlistSource(itemLink)
@@ -588,7 +588,7 @@ local function AnnotateTooltip(tooltip, itemLink)
     -- #475 Saved-Set & Wishlist vendor safety notice in tooltip!
     local wishPre = Gear:GetWishlistSource(itemLink)
     if wishPre then
-        tooltip:AddLine("  |cffffd233[Wishlist Item] — Don't vendor or DE!|r")
+        tooltip:AddLine("  |cffffd233[Wishlist Item] â€” Don't vendor or DE!|r")
     end
     if VRKMageDB and VRKMageDB.specSets then
         local itemKey = NS.GetItemKeyNoEnchant(itemLink)
@@ -598,7 +598,7 @@ local function AnnotateTooltip(tooltip, itemLink)
                     for _, savedKey in pairs(setTbl) do
                         local sk = (type(savedKey) == "number") and (tostring(savedKey) .. ":0") or savedKey
                         if sk == itemKey then
-                            tooltip:AddLine("  |cff55ccff[Saved Set: " .. tostring(sName) .. "] — Don't vendor!|r")
+                            tooltip:AddLine("  |cff55ccff[Saved Set: " .. tostring(sName) .. "] â€” Don't vendor!|r")
                             break
                         end
                     end
@@ -617,14 +617,14 @@ local function AnnotateTooltip(tooltip, itemLink)
     if cmp.verdict ~= "UPGRADE" and not resBadge then
         local q = cmp.cand.info.quality or 1
         if cmp.cand.info.bindType == 2 and q >= 2 then
-            tooltip:AddLine("  |cffffcc33BoE — Check Auction House before vendoring!|r")
+            tooltip:AddLine("  |cffffcc33BoE â€” Check Auction House before vendoring!|r")
         elseif q >= 3 then
-            tooltip:AddLine("  |cffbb88ffBoP Rare/Epic — Consider Disenchanting|r")
+            tooltip:AddLine("  |cffbb88ffBoP Rare/Epic â€” Consider Disenchanting|r")
         end
     end
 
     local wishSrc = Gear:GetWishlistSource(itemLink)
-    if wishSrc then tooltip:AddLine("  |cffffd233★ MAGE WISHLIST:|r " .. wishSrc) end
+    if wishSrc then tooltip:AddLine("  |cffffd233â˜… MAGE WISHLIST:|r " .. wishSrc) end
 
     -- #102 Leveling vs Raid Lv60 Enchants (WoW Forever updated)
     local is60 = (NS.Readable(UnitLevel("player")) or 1) >= 60
@@ -714,7 +714,7 @@ function Gear:PrintUpgradeLog()
     NS.Print("|cff33ff99=== VRK Mage Recent Upgrades ===|r")
     for i = 1, math.min(10, #log) do
         local e = log[i]
-        NS.Print(string.format("  %d. %s |cff33ff99+%.1f%%|r (%s — %s)", i, e.link or "?", e.pct or 0, e.spec or "ARCANE", e.zone or ""))
+        NS.Print(string.format("  %d. %s |cff33ff99+%.1f%%|r (%s â€” %s)", i, e.link or "?", e.pct or 0, e.spec or "ARCANE", e.zone or ""))
     end
 end
 
@@ -755,7 +755,7 @@ function Gear:PrintConsumablesAudit()
         { label = "Rune of Teleport",  ids = { 17031 } },
         { label = "Light Feathers",    ids = { 17056 } },
     }
-    NS.Print(string.format("%s=== Pre-Dungeon / Raid Consumables Audit (%s — WoW Forever) ===|r", sm.hex, sm.name))
+    NS.Print(string.format("%s=== Pre-Dungeon / Raid Consumables Audit (%s â€” WoW Forever) ===|r", sm.hex, sm.name))
     for i = 1, #checks do
         local tot = 0
         for j = 1, #checks[i].ids do tot = tot + NS.GetItemCountSafe(checks[i].ids[j]) end
@@ -1084,39 +1084,39 @@ function Gear:UpdateLootRollFrames(playSoundOnNew)
                 local itemID = NS.GetItemIDFromLink(link)
                 local ownedCnt = itemID and NS.GetItemCountSafe(itemID, true) or 0
                 if cmp and cmp.cand.stats.isUnique and ownedCnt > 0 then
-                    ov.banner.text:SetText("|cffff4444DUPLICATE UNIQUE! ALREADY OWNED — PASS!|r")
+                    ov.banner.text:SetText("|cffff4444DUPLICATE UNIQUE! ALREADY OWNED â€” PASS!|r")
                     ov.banner:SetBackdropBorderColor(1.0, 0.25, 0.25, 1.0); ov.banner:SetBackdropColor(0.20, 0.04, 0.04, 0.95)
                     ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                 elseif cmp then
                     local specNameUpper = NS.GetSpecMeta().name:upper()
                     local wishSrc = self:GetWishlistSource(link)
                     if wishSrc then
-                        ov.banner.text:SetText("|cffffd233★ MAGE WISHLIST DROP — ROLL NEED! ★|r")
+                        ov.banner.text:SetText("|cffffd233â˜… MAGE WISHLIST DROP â€” ROLL NEED! â˜…|r")
                         ov.banner:SetBackdropBorderColor(1.00, 0.82, 0.18, 1.0); ov.banner:SetBackdropColor(0.20, 0.14, 0.02, 0.96)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end
                         if playSoundOnNew and not ov.activeUpgrade then NS.PlaySoundKey("ready") end
                         ov.activeUpgrade = true
                     elseif cmp.verdict == "UPGRADE" then
                         local lvlStr = cmp.reqLevelTooHigh and (" (Lv" .. cmp.cand.info.reqLevel .. ")") or ""
-                        ov.banner.text:SetText(string.format("|cff22ff66★ %s UPGRADE +%.0f%% — ROLL NEED! ★|r%s", specNameUpper, cmp.pct, lvlStr))
+                        ov.banner.text:SetText(string.format("|cff22ff66â˜… %s UPGRADE +%.0f%% â€” ROLL NEED! â˜…|r%s", specNameUpper, cmp.pct, lvlStr))
                         ov.banner:SetBackdropBorderColor(0.15, 1.00, 0.45, 1.0); ov.banner:SetBackdropColor(0.03, 0.16, 0.08, 0.95)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end
                         if playSoundOnNew and not ov.activeUpgrade then NS.PlaySoundKey("ready") end
                         ov.activeUpgrade = true
                     elseif cmp.verdict == "SPECIAL" then
-                        ov.banner.text:SetText("|cffffcc33★ CASTER PROC TRINKET — CHECK / NEED!|r")
+                        ov.banner.text:SetText("|cffffcc33â˜… CASTER PROC TRINKET â€” CHECK / NEED!|r")
                         ov.banner:SetBackdropBorderColor(1.0, 0.82, 0.25, 1.0); ov.banner:SetBackdropColor(0.16, 0.12, 0.03, 0.92)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Show() end; ov.activeUpgrade = true
                     elseif cmp.verdict == "SIDEGRADE" then
-                        ov.banner.text:SetText(string.format("|cffffdd55SIDEGRADE (%+.0f%%) — Check Stats|r", cmp.pct))
+                        ov.banner.text:SetText(string.format("|cffffdd55SIDEGRADE (%+.0f%%) â€” Check Stats|r", cmp.pct))
                         ov.banner:SetBackdropBorderColor(0.95, 0.80, 0.25, 0.85); ov.banner:SetBackdropColor(0.10, 0.09, 0.04, 0.90)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     elseif cmp.verdict == "UNUSABLE" then
-                        ov.banner.text:SetText("|cffbb5555" .. (cmp.reason or "NOT MAGE") .. " — PASS / GREED|r")
+                        ov.banner.text:SetText("|cffbb5555" .. (cmp.reason or "NOT MAGE") .. " â€” PASS / GREED|r")
                         ov.banner:SetBackdropBorderColor(0.55, 0.22, 0.22, 0.80); ov.banner:SetBackdropColor(0.10, 0.04, 0.04, 0.88)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     else
-                        ov.banner.text:SetText(string.format("|cff9999aaDOWNGRADE (%.0f%%) — GREED|r", cmp.pct))
+                        ov.banner.text:SetText(string.format("|cff9999aaDOWNGRADE (%.0f%%) â€” GREED|r", cmp.pct))
                         ov.banner:SetBackdropBorderColor(0.40, 0.40, 0.48, 0.75); ov.banner:SetBackdropColor(0.06, 0.06, 0.09, 0.88)
                         ov.banner:Show(); if ov.needGlow then ov.needGlow:Hide() end; ov.activeUpgrade = false
                     end
@@ -1135,7 +1135,7 @@ local popupExpire, popupItem, knownBagLinks, bagsSeeded = 0, nil, {}, false
 
 local function EquipBagItem(bag, slot, itemLink, targetSlot)
     if InCombatLockdown and InCombatLockdown() then
-        NS.Print("Cannot equip during combat — try again right after combat!")
+        NS.Print("Cannot equip during combat â€” try again right after combat!")
         return false
     end
     if C_Container and C_Container.PickupContainerItem and EquipCursorItem then
@@ -1173,7 +1173,7 @@ function Gear:InitPopup()
     local iconTex = iconBtn:CreateTexture(nil, "ARTWORK"); iconTex:SetAllPoints(); iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92); self.popIcon = iconTex
 
     local header = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    header:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, 2); header:SetText("|cff22ff66★ UPGRADE!|r"); self.popHeader = header
+    header:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, 2); header:SetText("|cff22ff66â˜… UPGRADE!|r"); self.popHeader = header
 
     local itemText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     itemText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2); itemText:SetWidth(155); itemText:SetJustifyH("LEFT"); itemText:SetWordWrap(false); self.popItemText = itemText
@@ -1213,7 +1213,7 @@ function Gear:ShowUpgradePopup(bag, slot, cmp)
     popupItem = { bag = bag, slot = slot, link = cmp.cand.info.link, pct = cmp.pct, replaceSlot = cmp.replaceSlot }
     local specMeta = NS.GetSpecMeta()
     self.popIcon:SetTexture(cmp.cand.info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    self.popHeader:SetText(string.format("|cff22ff66★ %s UPGRADE +%.1f%%!|r", specMeta.name:upper(), cmp.pct))
+    self.popHeader:SetText(string.format("|cff22ff66â˜… %s UPGRADE +%.1f%%!|r", specMeta.name:upper(), cmp.pct))
     self.popItemText:SetText(cmp.cand.info.link)
     local summary = FormatStatSummary(cmp.cand.stats)
     self.popStatText:SetText(summary ~= "" and summary or string.format("+%.1f %s pts", cmp.diff, specMeta.name))
@@ -1228,7 +1228,7 @@ function Gear:ShowTestPopup(silent)
     local specMeta = NS.GetSpecMeta()
     popupItem = { isTest = true, link = nil }
     self.popIcon:SetTexture("Interface\\Icons\\INV_Staff_30")
-    self.popHeader:SetText(string.format("|cff22ff66★ %s UPGRADE +18.5%%! (TEST)|r", specMeta.name:upper()))
+    self.popHeader:SetText(string.format("|cff22ff66â˜… %s UPGRADE +18.5%%! (TEST)|r", specMeta.name:upper()))
     self.popItemText:SetText("|cffa335ee[Staff of the Archmage]|r")
     self.popStatText:SetText("+18 Int, +34 SP, +1% Hit")
     self.popEquipBtn:SetText("Equip"); self.popEquipBtn:Enable()
@@ -1369,10 +1369,10 @@ function Gear:UpdateQuestRewards()
         if btn then
             local badge = EnsureQuestBadge(btn)
             if i == bestIdx and results[i] then
-                badge:SetText(string.format("|cff22ff66★ BEST +%.0f%%|r", results[i].pct)); badge:Show()
+                badge:SetText(string.format("|cff22ff66â˜… BEST +%.0f%%|r", results[i].pct)); badge:Show()
                 btn.vrkQuestGlow:SetVertexColor(0.20, 1.00, 0.45, 0.95); btn.vrkQuestGlow:Show()
             elseif not bestIdx and i == bestGoldIdx and bestGoldVal > 0 then
-                badge:SetText("|cffffd233★ GOLD (" .. Fmt(bestGoldVal) .. ")|r"); badge:Show()
+                badge:SetText("|cffffd233â˜… GOLD (" .. Fmt(bestGoldVal) .. ")|r"); badge:Show()
                 btn.vrkQuestGlow:SetVertexColor(1.00, 0.82, 0.20, 0.90); btn.vrkQuestGlow:Show()
             else
                 badge:Hide(); btn.vrkQuestGlow:Hide()
@@ -1850,6 +1850,9 @@ function Gear:ScanAuctionHouse(printSummary)
         if VRKMageDB and VRKMageDB.ahIgnoreList and itemID and VRKMageDB.ahIgnoreList[itemID] then return end
         scanned = scanned + 1
         local info = GetItemInfoSafe(link)
+        if NS.AHMarketTools and info and info.name then
+            NS.AHMarketTools:CheckWatchlist(itemID, info.name, price)
+        end
         local minQual = (VRKMageDB and tonumber(VRKMageDB.ahMinQuality)) or 0
         if not info then
             if C_Item and C_Item.RequestLoadItemDataByID and type(itemID) == "number" then
@@ -2092,9 +2095,9 @@ function Gear:PrintAHUpgrades()
     for i = 1, math.min(12, #list) do
         local e = list[i]
         if e.kind == "GEAR" then
-            NS.Print(string.format("  %d. %s |cff22ff66+%.1f%%|r [%s] — |cffffd233%s|r", i, e.link or e.name or "?", e.pct or 0, e.tag or "Gear", self:FormatPrice(e.price or 0)))
+            NS.Print(string.format("  %d. %s |cff22ff66+%.1f%%|r [%s] â€” |cffffd233%s|r", i, e.link or e.name or "?", e.pct or 0, e.tag or "Gear", self:FormatPrice(e.price or 0)))
         else
-            NS.Print(string.format("  %d. %s |cff88bbff[%s]|r — |cffffd233%s|r", i, e.link or e.name or "?", e.tag or "Item", self:FormatPrice(e.price or 0)))
+            NS.Print(string.format("  %d. %s |cff88bbff[%s]|r â€” |cffffd233%s|r", i, e.link or e.name or "?", e.tag or "Item", self:FormatPrice(e.price or 0)))
         end
     end
 end
@@ -2212,9 +2215,9 @@ function Gear:UpdateAHPanel()
                 elseif e.vendorFlip then
                     row.badge:SetText("|cff33ff99FREE$|r")
                 elseif e.isWish then
-                    row.badge:SetText("|cffffd233★BiS|r")
+                    row.badge:SetText("|cffffd233â˜…BiS|r")
                 elseif e.isSteal then
-                    row.badge:SetText(string.format("|cffff66ff★+%.0f%%|r", e.pct or 0))
+                    row.badge:SetText(string.format("|cffff66ffâ˜…+%.0f%%|r", e.pct or 0))
                 elseif VRKMageDB and VRKMageDB.ahSortMode == "VALUE" then
                     row.badge:SetText(string.format("|cff33ff99%.1f/s|r", (e.valPer10s or 0) / 10))
                 else
@@ -2245,7 +2248,7 @@ function Gear:ShowAHShareWindow()
         sf:SetSize(380, 170); sf:SetPoint("CENTER"); sf:SetFrameStrata("DIALOG")
         sf:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
         sf:SetBackdropColor(0.05, 0.05, 0.12, 0.96); sf:SetBackdropBorderColor(0.55, 0.45, 0.95, 1)
-        local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades — Copy / Share (Ctrl+C)")
+        local t = sf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOPLEFT", 10, -8); t:SetText("VRK AH Upgrades â€” Copy / Share (Ctrl+C)")
         local cb = CreateFrame("Button", nil, sf, "UIPanelCloseButton"); cb:SetSize(22, 22); cb:SetPoint("TOPRIGHT", -2, -2)
         local eb = CreateFrame("EditBox", nil, sf)
         eb:SetMultiLine(true); eb:SetAutoFocus(true); eb:SetFontObject("ChatFontNormal")
@@ -2256,7 +2259,7 @@ function Gear:ShowAHShareWindow()
     local lines = {}
     for i = 1, math.min(10, #ahResults) do
         local e = ahResults[i]
-        lines[#lines + 1] = string.format("%d. %s %s — %s", i, e.name or "?", e.kind == "GEAR" and string.format("(+%.0f%%)", e.pct or 0) or ("[" .. (e.tag or "") .. "]"), self:FormatPricePlain(e.price or 0))
+        lines[#lines + 1] = string.format("%d. %s %s â€” %s", i, e.name or "?", e.kind == "GEAR" and string.format("(+%.0f%%)", e.pct or 0) or ("[" .. (e.tag or "") .. "]"), self:FormatPricePlain(e.price or 0))
     end
     self.ahShareFrame.box:SetText(#lines > 0 and table.concat(lines, "\n") or "No AH upgrades scanned yet.")
     self.ahShareFrame:Show(); self.ahShareFrame.box:HighlightText()
@@ -2303,7 +2306,7 @@ function Gear:PrintMissingEnchantsAndScan()
         end
     end
     if #missing > 0 then
-        NS.Print("|cffffcc33[Enchant Gaps]|r Unenchanted: " .. table.concat(missing, ", ") .. " — scanning AH enchants!")
+        NS.Print("|cffffcc33[Enchant Gaps]|r Unenchanted: " .. table.concat(missing, ", ") .. " â€” scanning AH enchants!")
         self:TriggerAHBrowse("ENCHANTS")
     else
         NS.Print("|cff33ff99[Enchant Gaps]|r All equipped green/blue/epic slots are enchanted!")
@@ -2320,7 +2323,7 @@ function Gear:CheckLoginReagentStock()
     if rPort < 5 then low[#low + 1] = "Rune of Portals (" .. rPort .. ")" end
     if powder < 5 then low[#low + 1] = "Arcane Powder (" .. powder .. ")" end
     if #low > 0 then
-        NS.Print("|cffffaa33[Low Stock Warning]|r " .. table.concat(low, ", ") .. " — restock before dungeon/raid!")
+        NS.Print("|cffffaa33[Low Stock Warning]|r " .. table.concat(low, ", ") .. " â€” restock before dungeon/raid!")
     end
 end
 
@@ -2529,7 +2532,7 @@ function Gear:InitAHPanel()
             cb:SetScript("OnClick", function()
                 local slotDef, score = Gear:GetWeakestSlot()
                 if slotDef then
-                    NS.Print(string.format("|cff69ccf0[AH Advisor]|r Weakest slot: |cffffd233%s|r (score %.1f) — scanning AH!", slotDef.label, score or 0))
+                    NS.Print(string.format("|cff69ccf0[AH Advisor]|r Weakest slot: |cffffd233%s|r (score %.1f) â€” scanning AH!", slotDef.label, score or 0))
                     Gear:TriggerAHBrowse("SLOT:" .. slotDef.slot)
                 else Gear:TriggerAHBrowse("ALL") end
             end)
@@ -2600,16 +2603,16 @@ function Gear:InitAHPanel()
                     GameTooltip:AddLine("|cffffaa33Note: You already have a stronger item in your bags!|r")
                 end
                 if e.isWish then
-                    GameTooltip:AddLine("|cffffd233★ WISHLIST ITEM!|r")
+                    GameTooltip:AddLine("|cffffd233â˜… WISHLIST ITEM!|r")
                 end
                 if e.enchWarn then
-                    GameTooltip:AddLine("|cffffaa33Note:|r Small upgrade (<5%) — consider re-enchant cost!")
+                    GameTooltip:AddLine("|cffffaa33Note:|r Small upgrade (<5%) â€” consider re-enchant cost!")
                 end
                 if e.dupUnique then
                     GameTooltip:AddLine("|cffff4444WARNING: Duplicate Unique item already owned!|r")
                 end
                 if e.isSteal then
-                    GameTooltip:AddLine("|cffff66ff★ STEAL! >=10% upgrade under 25s!|r")
+                    GameTooltip:AddLine("|cffff66ffâ˜… STEAL! >=10% upgrade under 25s!|r")
                 end
                 if NS.AHSuitePro and e.itemID then
                     local ins = NS.AHSuitePro:GetTooltipInsights(e.itemID, e.price)
