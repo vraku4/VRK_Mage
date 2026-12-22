@@ -1657,6 +1657,15 @@ end
 
 local function MatchesCategory(itemID, classID, subClassID, name, mode)
     local low = type(name) == "string" and string.lower(name) or ""
+    -- Exclude non-usable writs, recipes & formulas that share potion/enchant keywords
+    if string.find(low, "craftsman's writ", 1, true)
+        or string.find(low, "recipe:", 1, true)
+        or string.find(low, "formula:", 1, true)
+        or string.find(low, "pattern:", 1, true)
+        or string.find(low, "plans:", 1, true)
+        or string.find(low, "schematic:", 1, true) then
+        return false
+    end
     local guide = GetActiveAHGuide()
     if mode == "PORTS" then
         if MAGE_PORT_REAGENT_IDS[itemID] then return true, "PORT*", 100 end
@@ -1668,6 +1677,7 @@ local function MatchesCategory(itemID, classID, subClassID, name, mode)
         end
         return false
     elseif mode == "POTS" then
+        if classID ~= nil and classID ~= 0 then return false end
         local specTag = guide.pots and guide.pots[itemID]
         if specTag then
             local prio = (specTag == "BEST" and 100) or (specTag == "FLASK" and 95) or (specTag == "FIRE" and 92) or (specTag == "MANA" and 85) or 75
@@ -1689,6 +1699,7 @@ local function MatchesCategory(itemID, classID, subClassID, name, mode)
         end
         return false
     elseif mode == "ENCHANTS" then
+        if classID ~= nil and classID ~= 0 and classID ~= 8 then return false end
         local specTag = guide.enchants and guide.enchants[itemID]
         if specTag then return true, specTag, 100 end
         if guide.enchKeywords then
@@ -1859,8 +1870,8 @@ function Gear:ScanAuctionHouse(printSummary)
             if C_Item and C_Item.RequestLoadItemDataByID and type(itemID) == "number" then
                 pcall(C_Item.RequestLoadItemDataByID, itemID)
             end
-            -- Fallback info for consumables/reagents when item name came from browse key
-            if isCategory and keyName then
+            -- Fallback info for consumables/reagents only when All Lv is enabled; otherwise wait for full cache so reqLevel is enforced!
+            if isCategory and keyName and not onlyCurLv then
                 local okM, matchTag, prio = MatchesCategory(itemID, nil, nil, keyName, ahFilterMode)
                 if okM then
                     local dk = tostring(itemID)
@@ -1879,6 +1890,7 @@ function Gear:ScanAuctionHouse(printSummary)
         end
 
         if isCategory then
+            if onlyCurLv and info.reqLevel and info.reqLevel > pLvl then return end
             local okM, matchTag, prio = MatchesCategory(itemID, info.classID, info.subClassID, info.name, ahFilterMode)
             if okM then
                 local dk = tostring(itemID)
@@ -2143,7 +2155,8 @@ function Gear:RefreshAHUI()
     end
     if self.ahLvBtn then
         local onlyCur = (not VRKMageDB) or (VRKMageDB.gearAHOnlyUsableLevel ~= false)
-        self.ahLvBtn:SetText(onlyCur and "Cur Lv" or "All Lv")
+        self.ahLvBtn:SetText(onlyCur and "Usable" or "All Lv")
+        if self.ahLvBtn.SetActive then self.ahLvBtn:SetActive(onlyCur) end
     end
     if self.ahToggleBtn then
         self.ahToggleBtn:SetShown(ahOpen and (not VRKMageDB or VRKMageDB.gearAHScanEnabled ~= false))
@@ -2550,10 +2563,18 @@ function Gear:InitAHPanel()
     local setBtn = UI.CreateFlatButton(p, 38, 20, "Set", function() eb:ClearFocus(); Gear:SetAHMaxPriceFromText(eb:GetText()) end, false)
     setBtn:SetPoint("LEFT", eb, "RIGHT", 4, 0)
 
-    local lvBtn = UI.CreateFlatButton(p, 56, 20, "Cur Lv", function()
+    local lvBtn = UI.CreateFlatButton(p, 58, 20, "Usable", function()
         if VRKMageDB then VRKMageDB.gearAHOnlyUsableLevel = (VRKMageDB.gearAHOnlyUsableLevel == false) end
         Gear:RefreshAHUI(); Gear:ScanAuctionHouse(false)
     end, false)
+    lvBtn:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Usable Items Only (Client-Side)")
+        GameTooltip:AddLine("Hides items above your level, Craftsman's Writs/Recipes, and unequippable gear across Gear, Pots, Enchants & Ports.", 0.9, 0.9, 0.95, true)
+        GameTooltip:AddLine("|cff888899Done client-side so WoW Forever AH never returns 'No items found'.|r", 0.75, 0.75, 0.85, true)
+        GameTooltip:Show()
+    end)
+    lvBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     lvBtn:SetPoint("LEFT", setBtn, "RIGHT", 4, 0)
     self.ahLvBtn = lvBtn
 
