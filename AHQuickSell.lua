@@ -77,6 +77,32 @@ local function LookupCachedMarketPrice(itemID)
     return nil
 end
 
+-- #2 Disenchant Expected-Value (EV) estimator by item level, quality & class
+local function EstimateDisenchantValue(quality, iLevel, classID)
+    if (classID ~= 2 and classID ~= 4) or (quality ~= 2 and quality ~= 3) then return 0, nil end
+    local lv = tonumber(iLevel) or 1
+    local function P(id, def) return LookupCachedMarketPrice(id) or def end
+    if quality == 3 then
+        if lv >= 51 then return P(14344, 35000), "LBS"
+        elseif lv >= 41 then return P(11178, 12000), "LGS"
+        elseif lv >= 31 then return P(11139, 8000), "LRS"
+        elseif lv >= 21 then return P(11084, 5000), "LGS"
+        else return P(10978, 2500), "SmG" end
+    end
+    -- Green (quality 2) armor/weapon expected dust+essence blend
+    if lv >= 51 then
+        return math.floor(0.75 * P(16204, 1500) * 2.5 + 0.25 * P(16203, 25000)), "Illusion/GEE"
+    elseif lv >= 41 then
+        return math.floor(0.75 * P(11176, 1200) * 2.2 + 0.25 * P(16202, 12000)), "Dream/LEE"
+    elseif lv >= 31 then
+        return math.floor(0.75 * P(11137, 900) * 2.0 + 0.25 * P(11135, 7000)), "Vision/Myst"
+    elseif lv >= 21 then
+        return math.floor(0.75 * P(11083, 500) * 2.0 + 0.25 * P(11082, 4000)), "Soul/Astr"
+    else
+        return math.floor(0.80 * P(10940, 200) * 2.0 + 0.20 * P(10939, 1500)), "Strange/Mag"
+    end
+end
+
 function QS:ScanBags()
     wipe(bagItems)
     local byKey = {}
@@ -100,10 +126,11 @@ function QS:ScanBags()
                         -- Protect Wishlist items & user-skipped items!
                         local isWish = NS.GearAdvisor and NS.GearAdvisor.GetWishlistSource and (NS.GearAdvisor:GetWishlistSource(link) ~= nil)
                         if not isWish and (self.showSkipped or not isSkipped) then
-                            local okI, name, _, quality, _, _, _, _, _, _, icon, sellPrice, classID = false, nil
-                            if fnInfo then okI, name, _, quality, _, _, _, _, _, _, icon, sellPrice, classID = pcall(fnInfo, link) end
+                            local okI, name, _, quality, iLevel, _, _, _, _, _, icon, sellPrice, classID = false, nil
+                            if fnInfo then okI, name, _, quality, iLevel, _, _, _, _, _, icon, sellPrice, classID = pcall(fnInfo, link) end
                             name = okI and NS.Readable(name) or nil
                             quality = okI and (NS.Readable(quality) or 1) or 1
+                            iLevel = okI and (NS.Readable(iLevel) or 1) or 1
                             icon = okI and NS.Readable(icon) or "Interface\\Icons\\INV_Misc_QuestionMark"
                             sellPrice = okI and (NS.Readable(sellPrice) or 0) or 0
                             classID = okI and NS.Readable(classID) or 0
@@ -119,13 +146,15 @@ function QS:ScanBags()
                                 if not isComm and (classID == 7 or classID == 0 or classID == 5) then isComm = true end
 
                                 if not byKey[dk] then
+                                    local deVal, deMat = EstimateDisenchantValue(quality, iLevel, classID)
                                     byKey[dk] = {
                                         itemID = itemID, link = link, name = name, icon = icon,
-                                        quality = quality, sellPrice = sellPrice, qty = count,
+                                        quality = quality, iLevel = iLevel, sellPrice = sellPrice, qty = count,
                                         bag = bag, slot = slot, isCommodity = isComm,
                                         ahMin = LookupCachedMarketPrice(itemID),
                                         scannedLive = false,
                                         skipped = isSkipped and true or false,
+                                        deVal = deVal, deMat = deMat,
                                     }
                                 else
                                     byKey[dk].qty = byKey[dk].qty + count
@@ -348,8 +377,11 @@ function QS:UpdateUI()
             local prefix = e.skipped and "|cff888899[SKIP]|r " or ""
             r.name:SetText(prefix .. e.link .. (e.qty > 1 and (" |cffaaaaaa x" .. e.qty .. "|r") or ""))
             local postP = ComputePostPrice(e.ahMin, e.sellPrice)
+            local netPost = math.floor(postP * 0.95)
             if e.skipped then
                 r.ahTxt:SetText("|cff888899Skipped|r")
+            elseif e.deVal and e.deVal > netPost and e.deVal > (e.sellPrice or 0) then
+                r.ahTxt:SetText("|cffcc66ffDE ~" .. Fmt(e.deVal) .. "|r")
             elseif e.ahMin and e.ahMin > 0 then
                 if e.sellPrice and e.sellPrice >= e.ahMin then
                     r.ahTxt:SetText("|cffffaa33VEND|r")
@@ -538,6 +570,9 @@ function QS:Init()
                 local net = math.floor(gross * 0.95)
                 GameTooltip:AddLine("|cff88bbffVendor:|r " .. Fmt((e.sellPrice or 0) * (e.qty or 1)) .. "  |  |cffffd233Post:|r " .. Fmt(unitPost) .. " ea")
                 GameTooltip:AddLine("|cff33ff99Est. Net (-5% AH cut):|r " .. Fmt(net) .. (e.skipped and "  |cffff6666(SKIPPED)|r" or ""))
+                if e.deVal and e.deVal > 0 then
+                    GameTooltip:AddLine("|cffcc66ffEst. DE EV:|r " .. Fmt(e.deVal) .. " |cff888899(" .. tostring(e.deMat or "") .. ")|r")
+                end
                 GameTooltip:AddLine("|cff888899Click × or Right-Click row to skip/restore.|r")
                 GameTooltip:Show()
             end

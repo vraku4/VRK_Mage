@@ -252,7 +252,18 @@ function MT:SelectTab(key)
         end
         if #days == 0 then lines[#lines + 1] = "  |cff888899Gold spent/earned at the AH is tracked automatically.|r"
         else lines[#lines + 1] = string.format("  |cffffd2337-Day Net:|r %s%s|r", (totE >= totS) and "|cff33ff99+" or "|cffff5555-", Fmt(math.abs(totE - totS))) end
+        -- #4 Direct VRK_QoL AH Gold Mail integration
+        if VRKQoLDB and (VRKQoLDB.ahMailGoldTotal or 0) > 0 then
+            local today = date and date("%Y-%m-%d") or "today"
+            local tGold = (VRKQoLDB.ahMailGoldByDay and VRKQoLDB.ahMailGoldByDay[today]) or 0
+            lines[#lines + 1] = " "
+            lines[#lines + 1] = "|cff33ff99=== VRK_QoL AH Gold Mail Sync ===|r"
+            lines[#lines + 1] = string.format("  Today: |cffffd233%s|r  |  Lifetime: |cff22ff66%s|r  |  Mails: |cff69ccf0%d|r",
+                Fmt(tGold), Fmt(VRKQoLDB.ahMailGoldTotal or 0), VRKQoLDB.ahMailCountTotal or 0)
+        end
     end
+
+    if self.watchBar then self.watchBar:SetShown(key == "WATCH") end
 
     self.bodyText:SetText(table.concat(lines, "\n"))
 end
@@ -261,7 +272,7 @@ function MT:Toggle()
     if not self.frame then
         local UI = NS.UITheme
         local f = CreateFrame("Frame", "VRKMageAHMarketTools", UIParent, "BackdropTemplate")
-        f:SetSize(580, 400); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+        f:SetSize(580, 426); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
         if UISpecialFrames then
@@ -291,12 +302,43 @@ function MT:Toggle()
         end
 
         local card = CreateFrame("Frame", nil, f, "BackdropTemplate")
-        card:SetPoint("TOPLEFT", 14, -82); card:SetPoint("BOTTOMRIGHT", -14, 46)
+        card:SetPoint("TOPLEFT", 14, -82); card:SetPoint("BOTTOMRIGHT", -14, 72)
         UI.SetFlatBorder(card, 0.07, 0.065, 0.13, 0.94, 0.28, 0.25, 0.48, 0.80)
         local txt = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         txt:SetPoint("TOPLEFT", 12, -10); txt:SetPoint("BOTTOMRIGHT", -12, 10)
         txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP"); txt:SetSpacing(4)
         self.bodyText = txt
+
+        -- #1 Inline Watchlist UI input bar (shown on Watch/Gold tab — no slash command needed!)
+        local wBar = CreateFrame("Frame", nil, f)
+        wBar:SetSize(552, 24); wBar:SetPoint("BOTTOMLEFT", 14, 44)
+        local wLbl = wBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        wLbl:SetPoint("LEFT", 0, 0); wLbl:SetText("Item:")
+        local wName = CreateFrame("EditBox", nil, wBar, "BackdropTemplate")
+        wName:SetSize(250, 20); wName:SetPoint("LEFT", wLbl, "RIGHT", 6, 0); wName:SetAutoFocus(false)
+        wName:SetFontObject(GameFontHighlightSmall); wName:SetTextInsets(6, 6, 1, 1)
+        UI.SetFlatBorder(wName, 0.04, 0.04, 0.08, 0.96, 0.35, 0.30, 0.58, 0.85)
+        wName:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
+        local mLbl = wBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        mLbl:SetPoint("LEFT", wName, "RIGHT", 8, 0); mLbl:SetText("Max:")
+        local wPrice = CreateFrame("EditBox", nil, wBar, "BackdropTemplate")
+        wPrice:SetSize(84, 20); wPrice:SetPoint("LEFT", mLbl, "RIGHT", 6, 0); wPrice:SetAutoFocus(false)
+        wPrice:SetFontObject(GameFontHighlightSmall); wPrice:SetTextInsets(6, 6, 1, 1)
+        UI.SetFlatBorder(wPrice, 0.04, 0.04, 0.08, 0.96, 0.35, 0.30, 0.58, 0.85)
+        wPrice:SetText("5g")
+        wPrice:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
+        local wAdd = UI.CreateFlatButton(wBar, 88, 20, "Add Watch", function()
+            local nm = (wName:GetText() or ""):match("^%s*(.-)%s*$")
+            local prStr = (wPrice:GetText() or "5g"):match("^%s*(.-)%s*$")
+            local copper = NS.GearAdvisor and NS.GearAdvisor:ParsePriceCopper(prStr) or 50000
+            if nm ~= "" then
+                MT:AddWatch(nm, copper)
+                wName:SetText(""); wName:ClearFocus(); wPrice:ClearFocus()
+            end
+        end, true)
+        wAdd:SetPoint("LEFT", wPrice, "RIGHT", 8, 0)
+        wBar:Hide()
+        self.watchBar = wBar
 
         local pruneB = UI.CreateFlatButton(f.vrkFooter, 122, 22, "Prune 1-Sample", function()
             if not (VRKMageDB and VRKMageDB.ahPriceStats) then return end
