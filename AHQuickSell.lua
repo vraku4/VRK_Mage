@@ -27,6 +27,7 @@ local searchQuery = ""
 local DURATION_LABELS = { [1] = "12h", [2] = "24h", [3] = "48h" }
 local UNDERCUT_MODES = { "MATCH", "1C", "1S", "5PCT" }
 local UNDERCUT_LABELS = { MATCH = "Match", ["1C"] = "-1c", ["1S"] = "-1s", ["5PCT"] = "-5%" }
+local PRICE_RANK_LABELS = { SECOND = "2nd", FIRST = "1st" }
 
 local function Fmt(c)
     if NS.GearAdvisor and NS.GearAdvisor.FormatPrice then return NS.GearAdvisor:FormatPrice(c) end
@@ -53,16 +54,17 @@ local function IsSoulboundOrConjured(bag, slot)
     return false
 end
 
-local function ComputePostPrice(ahMin, sellPrice)
-    local base = (ahMin and ahMin > 0) and ahMin or ((sellPrice and sellPrice > 0) and (sellPrice * 4) or 100)
-    local mode = (VRKMageDB and VRKMageDB.qsUndercut) or "1S"
-    local post = base
-    if ahMin and ahMin > 0 then
-        if mode == "1C" then post = math.max(1, base - 1)
-        elseif mode == "1S" then post = math.max(1, base - 100)
-        elseif mode == "5PCT" then post = math.max(1, math.floor(base * 0.95)) end
+local function ComputePostPrice(ahMin, sellPrice, ahSecond)
+    local rank = (VRKMageDB and VRKMageDB.qsPriceRank) or "SECOND"
+    local refPrice = (rank == "FIRST") and ahMin or (ahSecond or ahMin)
+    if not refPrice or refPrice <= 0 then
+        return nil
     end
-    -- Round cleanly to avoid weird 0c prices
+    local mode = (VRKMageDB and VRKMageDB.qsUndercut) or "MATCH"
+    local post = refPrice
+    if mode == "1C" then post = math.max(1, refPrice - 1)
+    elseif mode == "1S" then post = math.max(1, refPrice - 100)
+    elseif mode == "5PCT" then post = math.max(1, math.floor(refPrice * 0.95)) end
     return math.max(sellPrice or 1, math.floor(post))
 end
 
@@ -73,6 +75,13 @@ local function LookupCachedMarketPrice(itemID)
     if NS.AHSuitePro and NS.AHSuitePro.GetExternalPrice then
         local ext = NS.AHSuitePro:GetExternalPrice(itemID)
         if ext and ext > 0 then return ext end
+    end
+    return nil
+end
+
+local function LookupCachedSecondPrice(itemID)
+    if VRKMageDB and VRKMageDB.ahPriceSecond and VRKMageDB.ahPriceSecond[itemID] then
+        return VRKMageDB.ahPriceSecond[itemID]
     end
     return nil
 end
@@ -152,6 +161,7 @@ function QS:ScanBags()
                                         quality = quality, iLevel = iLevel, sellPrice = sellPrice, qty = count,
                                         bag = bag, slot = slot, isCommodity = isComm,
                                         ahMin = LookupCachedMarketPrice(itemID),
+                                        ahSecond = LookupCachedSecondPrice(itemID),
                                         scannedLive = false,
                                         skipped = isSkipped and true or false,
                                         deVal = deVal, deMat = deMat,
@@ -235,22 +245,49 @@ function QS:OnSearchResultsUpdated(itemID)
     end
     if not target then return end
 
-    local liveMin = nil
+    local firstPrice, secondPrice = nil, nil
     if target.isCommodity and C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
-        local okR, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, target.itemID, 1)
-        if okR and type(info) == "table" then liveMin = NS.Readable(info.unitPrice) end
+        local numRes = (C_AuctionHouse.GetNumCommoditySearchResults and NS.Readable(C_AuctionHouse.GetNumCommoditySearchResults(target.itemID))) or 10
+        local maxCheck = math.min(30, math.max(1, tonumber(numRes) or 10))
+        for idx = 1, maxCheck do
+            local okR, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, target.itemID, idx)
+            local p = okR and type(info) == "table" and NS.Readable(info.unitPrice) or nil
+            if type(p) == "number" and p > 0 then
+                if not firstPrice or p < firstPrice then
+                    if firstPrice and firstPrice > p then secondPrice = firstPrice end
+                    firstPrice = p
+                elseif p > firstPrice and (not secondPrice or p < secondPrice) then
+                    secondPrice = p
+                end
+            end
+        end
     elseif C_AuctionHouse and C_AuctionHouse.GetItemSearchResultInfo then
         local key = { itemID = target.itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
-        local okR, info = pcall(C_AuctionHouse.GetItemSearchResultInfo, key, 1)
-        if okR and type(info) == "table" then liveMin = NS.Readable(info.buyoutAmount) end
+        local numRes = (C_AuctionHouse.GetNumItemSearchResults and NS.Readable(C_AuctionHouse.GetNumItemSearchResults(key))) or 10
+        local maxCheck = math.min(30, math.max(1, tonumber(numRes) or 10))
+        for idx = 1, maxCheck do
+            local okR, info = pcall(C_AuctionHouse.GetItemSearchResultInfo, key, idx)
+            local p = okR and type(info) == "table" and NS.Readable(info.buyoutAmount) or nil
+            if type(p) == "number" and p > 0 then
+                if not firstPrice or p < firstPrice then
+                    if firstPrice and firstPrice > p then secondPrice = firstPrice end
+                    firstPrice = p
+                elseif p > firstPrice and (not secondPrice or p < secondPrice) then
+                    secondPrice = p
+                end
+            end
+        end
     end
 
-    if type(liveMin) == "number" and liveMin > 0 then
-        target.ahMin = liveMin
+    if type(firstPrice) == "number" and firstPrice > 0 then
+        target.ahMin = firstPrice
+        target.ahSecond = secondPrice or firstPrice
         target.scannedLive = true
         if VRKMageDB then
             VRKMageDB.ahPriceHistory = VRKMageDB.ahPriceHistory or {}
-            VRKMageDB.ahPriceHistory[target.itemID] = liveMin
+            VRKMageDB.ahPriceSecond = VRKMageDB.ahPriceSecond or {}
+            VRKMageDB.ahPriceHistory[target.itemID] = firstPrice
+            VRKMageDB.ahPriceSecond[target.itemID] = secondPrice or firstPrice
         end
     end
     self:UpdateUI()
@@ -267,8 +304,13 @@ function QS:PostRow(entry)
         NS.Print("|cffff5555[Quick Sell]|r ItemLocation API unavailable on this client.")
         return
     end
-    local unitPrice = ComputePostPrice(entry.ahMin, entry.sellPrice)
-    local duration = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 2 -- 2 = 24h
+    local unitPrice = ComputePostPrice(entry.ahMin, entry.sellPrice, entry.ahSecond)
+    if not unitPrice then
+        NS.Print("|cffffaa33[Quick Sell]|r " .. (entry.link or entry.name or "Item") .. " has no AH price yet — click |cff33ff99Scan AH|r first!")
+        return
+    end
+    local duration = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 1 -- 1 = shortest (12h on modern C_AuctionHouse)
+    local rankTag = ((VRKMageDB and VRKMageDB.qsPriceRank) == "FIRST") and "1st" or "2nd"
     local loc = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot)
     if not loc or (C_Item and C_Item.DoesItemExist and not C_Item.DoesItemExist(loc)) then
         self:ScanBags()
@@ -281,14 +323,14 @@ function QS:PostRow(entry)
         local stackQty = (okC and type(cInfo) == "table" and NS.Readable(cInfo.stackCount)) or 1
         ok = pcall(C_AuctionHouse.PostCommodity, loc, duration, stackQty, unitPrice)
         if ok then
-            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each (%s)",
-                entry.link, stackQty, Fmt(unitPrice), DURATION_LABELS[duration] or "24h"))
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s x%d @ |cffffd233%s|r each [%s, %s]",
+                entry.link, stackQty, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
         end
     elseif C_AuctionHouse and C_AuctionHouse.PostItem then
         ok = pcall(C_AuctionHouse.PostItem, loc, duration, unitPrice, unitPrice)
         if ok then
-            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s @ |cffffd233%s|r (%s)",
-                entry.link, Fmt(unitPrice), DURATION_LABELS[duration] or "24h"))
+            NS.Print(string.format("|cff33ff99[Quick Sell]|r Posted %s @ |cffffd233%s|r [%s, %s]",
+                entry.link, Fmt(unitPrice), rankTag, DURATION_LABELS[duration] or "12h"))
         end
     end
 
@@ -315,10 +357,12 @@ end
 
 function QS:UpdateUI()
     if not self.frame then return end
-    local dur = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 2
-    local uc = (VRKMageDB and VRKMageDB.qsUndercut) or "1S"
-    if self.durBtn then self.durBtn:SetText("Dur: " .. (DURATION_LABELS[dur] or "24h")) end
-    if self.ucBtn then self.ucBtn:SetText("Cut: " .. (UNDERCUT_LABELS[uc] or "-1s")) end
+    local dur = (VRKMageDB and tonumber(VRKMageDB.qsDuration)) or 1
+    local uc = (VRKMageDB and VRKMageDB.qsUndercut) or "MATCH"
+    local rk = (VRKMageDB and VRKMageDB.qsPriceRank) or "SECOND"
+    if self.durBtn then self.durBtn:SetText("Dur: " .. (DURATION_LABELS[dur] or "12h")) end
+    if self.ucBtn then self.ucBtn:SetText("Cut: " .. (UNDERCUT_LABELS[uc] or "Match")) end
+    if self.rankBtn then self.rankBtn:SetText("Ref: " .. (PRICE_RANK_LABELS[rk] or "2nd")) end
 
     local skipCnt = 0
     if VRKMageDB and VRKMageDB.qsSkipped then
@@ -336,8 +380,8 @@ function QS:UpdateUI()
             for i = 1, #bagItems do
                 local e = bagItems[i]
                 if not e.skipped then
-                    local pp = ComputePostPrice(e.ahMin, e.sellPrice)
-                    if e.ahMin and e.ahMin > 0 and e.ahMin > (e.sellPrice or 0) then
+                    local pp = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond)
+                    if pp and e.ahMin and e.ahMin > 0 and pp > (e.sellPrice or 0) then
                         estTotal = estTotal + math.floor(pp * 0.95) * e.qty
                         vendTotal = vendTotal + (e.sellPrice or 0) * e.qty
                     end
@@ -377,20 +421,20 @@ function QS:UpdateUI()
             r.icon:SetDesaturated(e.skipped == true)
             local prefix = e.skipped and "|cff888899[SKIP]|r " or ""
             r.name:SetText(prefix .. e.link .. (e.qty > 1 and (" |cffaaaaaa x" .. e.qty .. "|r") or ""))
-            local postP = ComputePostPrice(e.ahMin, e.sellPrice)
-            local netPost = math.floor(postP * 0.95)
+            local postP = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond)
+            local netPost = postP and math.floor(postP * 0.95) or 0
             if e.skipped then
                 r.ahTxt:SetText("|cff888899Skipped|r")
             elseif e.deVal and e.deVal > netPost and e.deVal > (e.sellPrice or 0) then
                 r.ahTxt:SetText("|cffcc66ffDE ~" .. Fmt(e.deVal) .. "|r")
-            elseif e.ahMin and e.ahMin > 0 then
-                if e.sellPrice and e.sellPrice >= e.ahMin then
+            elseif postP and e.ahMin and e.ahMin > 0 then
+                if e.sellPrice and e.sellPrice >= postP then
                     r.ahTxt:SetText("|cffffaa33VEND|r")
                 else
                     r.ahTxt:SetText((e.scannedLive and "|cff22ff66" or "|cff88bbff") .. Fmt(postP) .. "|r")
                 end
             else
-                r.ahTxt:SetText("|cff777788" .. Fmt(e.sellPrice * 4) .. "?|r")
+                r.ahTxt:SetText("|cff777788Scan AH|r")
             end
             if r.skipBtn then
                 r.skipBtn:SetText(e.skipped and "↺" or "×")
@@ -418,6 +462,12 @@ end
 
 function QS:Init()
     if self.frame then return end
+    if VRKMageDB and not VRKMageDB.vrkQSDefaultsV745Done then
+        VRKMageDB.qsDuration = 1        -- shortest allowed duration (12h on modern C_AuctionHouse)
+        VRKMageDB.qsPriceRank = "SECOND" -- 2nd cheapest distinct price tier
+        VRKMageDB.qsUndercut = "MATCH"   -- match the 2nd cheapest price cleanly
+        VRKMageDB.vrkQSDefaultsV745Done = true
+    end
     local UI = NS.UITheme
     local anchor = AuctionHouseFrame or AuctionFrame or UIParent
 
@@ -452,14 +502,15 @@ function QS:Init()
     self.toggleBtn = tabBtn
 
     -- Controls Row (Refresh | Scan Bag | Post Next | Dur | Cut)
-    local refBtn = UI.CreateFlatButton(f, 52, 22, "Refr", function() QS:ScanBags() end, false)
+    local refBtn = UI.CreateFlatButton(f, 44, 22, "Refr", function() QS:ScanBags() end, false)
     refBtn:SetPoint("TOPLEFT", 12, -50)
-    local scanBtn = UI.CreateFlatButton(f, 70, 22, "Scan AH", function() QS:StartLiveAHScan() end, true)
+    local scanBtn = UI.CreateFlatButton(f, 68, 22, "Scan AH", function() QS:StartLiveAHScan() end, true)
     scanBtn:SetPoint("LEFT", refBtn, "RIGHT", 4, 0)
-    local nextBtn = UI.CreateFlatButton(f, 72, 22, "Post Next", function()
+    local nextBtn = UI.CreateFlatButton(f, 70, 22, "Post Next", function()
         for i = 1, #bagItems do
             local e = bagItems[i]
-            if not e.skipped and e.ahMin and e.ahMin > (e.sellPrice or 0) then
+            local pp = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond)
+            if not e.skipped and pp and pp > (e.sellPrice or 0) then
                 QS:PostRow(e)
                 return
             end
@@ -467,15 +518,22 @@ function QS:Init()
         NS.Print("|cff888899[Quick Sell]|r No profitable unskipped item ready (scan AH first!).")
     end, true)
     nextBtn:SetPoint("LEFT", scanBtn, "RIGHT", 4, 0)
-    local durBtn = UI.CreateFlatButton(f, 68, 22, "Dur: 24h", function()
+    local durBtn = UI.CreateFlatButton(f, 66, 22, "Dur: 12h", function()
         VRKMageDB = VRKMageDB or {}
-        VRKMageDB.qsDuration = ((VRKMageDB.qsDuration or 2) % 3) + 1
+        VRKMageDB.qsDuration = ((VRKMageDB.qsDuration or 1) % 3) + 1
         QS:UpdateUI()
     end, false)
+    durBtn:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Auction Duration")
+        GameTooltip:AddLine("Modern C_AuctionHouse API supports: 12h (shortest), 24h, 48h.", 0.85, 0.85, 0.92, true)
+        GameTooltip:Show()
+    end)
+    durBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     durBtn:SetPoint("LEFT", nextBtn, "RIGHT", 4, 0); self.durBtn = durBtn
-    local ucBtn = UI.CreateFlatButton(f, 64, 22, "Cut:-1s", function()
+    local ucBtn = UI.CreateFlatButton(f, 68, 22, "Cut: Match", function()
         VRKMageDB = VRKMageDB or {}
-        local cur = VRKMageDB.qsUndercut or "1S"
+        local cur = VRKMageDB.qsUndercut or "MATCH"
         local nxt = "MATCH"
         for i = 1, #UNDERCUT_MODES do if UNDERCUT_MODES[i] == cur then nxt = UNDERCUT_MODES[(i % #UNDERCUT_MODES) + 1]; break end end
         VRKMageDB.qsUndercut = nxt
@@ -503,7 +561,7 @@ function QS:Init()
     pageLbl:SetPoint("TOPRIGHT", -14, -78)
     self.pageLbl = pageLbl
 
-    local sortBtn = UI.CreateFlatButton(f, 64, 18, "Sort:Val", function()
+    local sortBtn = UI.CreateFlatButton(f, 60, 18, "Sort:Val", function()
         VRKMageDB = VRKMageDB or {}
         local cur = VRKMageDB.qsSort or "VALUE"
         VRKMageDB.qsSort = (cur == "VALUE" and "QTY") or (cur == "QTY" and "NAME") or "VALUE"
@@ -513,6 +571,22 @@ function QS:Init()
     end, false)
     sortBtn:SetPoint("LEFT", sb, "RIGHT", 4, 0)
     self.sortBtn = sortBtn
+
+    local rankBtn = UI.CreateFlatButton(f, 56, 18, "Ref: 2nd", function()
+        VRKMageDB = VRKMageDB or {}
+        VRKMageDB.qsPriceRank = (VRKMageDB.qsPriceRank == "FIRST") and "SECOND" or "FIRST"
+        QS:UpdateUI()
+    end, true)
+    rankBtn:SetScript("OnEnter", function(sb)
+        GameTooltip:SetOwner(sb, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Reference AH Price Tier")
+        GameTooltip:AddLine("|cff33ff992nd (default):|r Uses the 2nd-cheapest distinct listing so single cheap bait items don't undercut you.", 0.9, 0.9, 0.95, true)
+        GameTooltip:AddLine("|cff88bbff1st:|r Uses the absolute cheapest listing.", 0.9, 0.9, 0.95, true)
+        GameTooltip:Show()
+    end)
+    rankBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    rankBtn:SetPoint("LEFT", sortBtn, "RIGHT", 4, 0)
+    self.rankBtn = rankBtn
 
     -- Mouse-wheel scrolling over the whole Quick Sell frame!
     f:EnableMouseWheel(true)
@@ -570,11 +644,21 @@ function QS:Init()
                 GameTooltip:SetOwner(selfR, "ANCHOR_RIGHT")
                 pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
                 GameTooltip:AddLine(" ")
-                local unitPost = ComputePostPrice(e.ahMin, e.sellPrice)
-                local gross = unitPost * (e.qty or 1)
-                local net = math.floor(gross * 0.95)
-                GameTooltip:AddLine("|cff88bbffVendor:|r " .. Fmt((e.sellPrice or 0) * (e.qty or 1)) .. "  |  |cffffd233Post:|r " .. Fmt(unitPost) .. " ea")
-                GameTooltip:AddLine("|cff33ff99Est. Net (-5% AH cut):|r " .. Fmt(net) .. (e.skipped and "  |cffff6666(SKIPPED)|r" or ""))
+                local unitPost = ComputePostPrice(e.ahMin, e.sellPrice, e.ahSecond)
+                if e.ahMin and e.ahMin > 0 then
+                    local secondTxt = (e.ahSecond and e.ahSecond > 0) and Fmt(e.ahSecond) or Fmt(e.ahMin)
+                    GameTooltip:AddLine("|cff88bbff1st (cheapest):|r " .. Fmt(e.ahMin) .. "  |  |cff33ff992nd tier:|r " .. secondTxt)
+                else
+                    GameTooltip:AddLine("|cffffaa33Not scanned yet — click 'Scan AH' first!|r")
+                end
+                if unitPost then
+                    local gross = unitPost * (e.qty or 1)
+                    local net = math.floor(gross * 0.95)
+                    GameTooltip:AddLine("|cff88bbffVendor:|r " .. Fmt((e.sellPrice or 0) * (e.qty or 1)) .. "  |  |cffffd233Post:|r " .. Fmt(unitPost) .. " ea")
+                    GameTooltip:AddLine("|cff33ff99Est. Net (-5% AH cut):|r " .. Fmt(net) .. (e.skipped and "  |cffff6666(SKIPPED)|r" or ""))
+                else
+                    GameTooltip:AddLine("|cff88bbffVendor:|r " .. Fmt((e.sellPrice or 0) * (e.qty or 1)))
+                end
                 if e.deVal and e.deVal > 0 then
                     GameTooltip:AddLine("|cffcc66ffEst. DE EV:|r " .. Fmt(e.deVal) .. " |cff888899(" .. tostring(e.deMat or "") .. ")|r")
                 end
@@ -622,7 +706,7 @@ function QS:Init()
         local contentW = math.max(342, w - 24)
         if self.statusLbl then self.statusLbl:SetWidth(contentW) end
         if self.colHdr then self.colHdr:SetWidth(contentW) end
-        if self.searchBox then self.searchBox:SetWidth(math.max(150, contentW - 154)) end
+        if self.searchBox then self.searchBox:SetWidth(math.max(130, contentW - 188)) end
         local availH = math.max(104, h - 130 - 34)
         self.visibleRows = math.max(4, math.min(#self.rows, math.floor(availH / 26)))
         local nameW = math.max(100, contentW - 182)
